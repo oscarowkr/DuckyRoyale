@@ -502,8 +502,8 @@ float cloudN(vec2 q){vec2 w=texture(uCl,q*.43+vec2(.37,.11)).gb-.5;q+=w*.09;retu
 vec3 grade(vec3 c){c=max(c,0.);vec3 k=max(c-.8,0.);c=min(c,.8)+k/(1.+k*2.5);float l=dot(c,vec3(.299,.587,.114));c=max(mix(vec3(l),c,1.14),0.);
  vec3 s=clamp(c,0.,1.);c=mix(c,s*s*(3.-2.*s),.3);c+=(l-.45)*vec3(.025,.004,-.03);return max(c,0.);}
 vec3 fogStorm(vec3 c,vec3 w);
-uniform float uSnow; uniform highp sampler2D uCov;uniform mat4 uCovVP;uniform float uCovOn; float covK(vec3 w){if(uCovOn<.5||uSnow<.5)return 1.;vec4 cq=uCovVP*vec4(w,1.);vec3 q=cq.xyz*.5+.5;if(q.x<=0.||q.x>=1.||q.y<=0.||q.y>=1.)return 1.;return step(q.z,texture(uCov,q.xy).r+.0007);} vec3 snowA(vec3 c,vec3 n,vec3 w,float amt){if(uSnow<.5)return c;float nz=vnoise(w.xz*.45)*.6+vnoise(w.xz*2.1)*.4;float k=smoothstep(.22,.6,n.y+(nz-.5)*.45)*amt*smoothstep(-.5,.15,w.y);vec3 sn=vec3(.9,.94,1.)*(.92+.1*nz);return mix(c,sn,k);} vec3 natC(vec3 c){float gr=smoothstep(.02,.14,c.g-max(c.r,c.b)*.9);return mix(c,mix(c,vec3(.36,.7,.2),.45)*1.04,gr);}
-vec3 leafLit(vec3 c,vec3 n,vec3 w,float sh){c=snowA(c,n,w,.92);vec3 v=normalize(uCam-w);float nd=dot(n,uSun);float wr=clamp((nd+.6)/1.6,0.,1.)*sh;c*=1.08;
+uniform float uSnow; uniform highp sampler2D uCov;uniform mat4 uCovVP;uniform float uCovOn; float covK(vec3 w){if(uCovOn<.5||uSnow<.5)return 1.;vec4 cq=uCovVP*vec4(w,1.);vec3 q=cq.xyz*.5+.5;if(q.x<=0.||q.x>=1.||q.y<=0.||q.y>=1.)return 1.;return step(q.z,texture(uCov,q.xy).r+.0007);} vec3 snowA(vec3 c,vec3 n,vec3 w,float amt){if(uSnow<.5)return c;float nz=vnoise(w.xz*.45)*.6+vnoise(w.xz*2.1)*.4;float k=smoothstep(.22,.6,n.y+(nz-.5)*.45)*amt*smoothstep(-.5,.15,w.y);vec3 sn=vec3(.84,.88,.95)*(.88+.14*nz);return mix(c,sn,k);} vec3 natC(vec3 c){float gr=smoothstep(.02,.14,c.g-max(c.r,c.b)*.9);return mix(c,mix(c,vec3(.36,.7,.2),.45)*1.04,gr);}
+vec3 leafLit(vec3 c,vec3 n,vec3 w,float sh){c=snowA(c,n,w,.62);vec3 v=normalize(uCam-w);float nd=dot(n,uSun);float wr=clamp((nd+.6)/1.6,0.,1.)*sh;c*=1.08;
  vec3 al=mix(c*vec3(.86,.96,1.06),c*vec3(1.1,1.07,.84),wr);vec3 amb=mix(uGndA,uSkyA,n.y*.5+.5)*(.92+.22*n.y);
  float tr=pow(max(dot(-v,uSun),0.),4.)*(1.-wr)*.6;float rim=pow(1.-abs(dot(n,v)),3.)*.2;
  return al*(amb+uSunCol*(wr*.8+tr))+uSunCol*c*rim*sh;}
@@ -785,7 +785,7 @@ void main(){float u=vU.x,au=abs(u),v=vU.y;vec3 c;float a;float d=distance(vW,uCa
   float fp=step(.5,fract(v*.9))*exp(-pow((au-.3)*6.,2.))*step(.6,vnoise(vec2(floor(v*.9),u*2.)));c*=1.-.12*fp*k;
   float tuft=smoothstep(.55,.8,vnoise(vW.xz*2.6))*smoothstep(.45,.9,au);c=mix(c,vec3(.36,.6,.2)*(.8+.4*n),tuft*.7);
   a=(1.-smoothstep(.5+.4*vnoise(vW.xz*.9),1.,au))*.95;}
- c=snowA(c,vec3(0.,1.,0.),vW,.5);o=vec4(lit(c,vec3(0.,1.,0.),vW,shadowAt(vS),0.),a);}`;
+ c=snowA(c,vec3(0.,1.,0.),vW,.32);o=vec4(lit(c,vec3(0.,1.,0.),vW,shadowAt(vS),0.),a);}`;
 function mkShader(t, s) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh);
   if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh), s.split('\n').slice(0, 5).join('\n')); throw new Error('shader: ' + gl.getShaderInfoLog(sh)); } return sh; }
 function mkProg(vs, fs) { const p = gl.createProgram(); gl.attachShader(p, mkShader(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mkShader(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
