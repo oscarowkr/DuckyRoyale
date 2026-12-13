@@ -125,7 +125,7 @@ void main(){vec3 p=aPos;float w=aCol.a;float ph=p.x*.31+p.z*.27;p.x+=sin(uTime*1
  vW=p;vN=aNor.xyz;vC=aCol.rgb;vUV=aUV;vS=uSM*vec4(p,1.);gl_Position=uVP*vec4(p,1.);}`;
 const FS_LEAF = GLSL_COMMON + `in vec3 vW,vN,vC;in vec4 vS;in vec2 vUV;out vec4 o;uniform sampler2D uLeaf;
 void main(){vec4 t=texture(uLeaf,vUV);if(t.a<.42)discard;vec3 n=normalize(vN);float sh=shadowAt(vS);
- vec3 c=vC*(.55+.6*t.r);o=vec4(grade(fogStorm(leafLit(c,n,vW,sh),vW)),1.);}`;
+ vec3 c=vC*(.5+.68*t.r)*mix(vec3(.86,.96,.84),vec3(1.1,1.05,.86),t.g);vec3 V=normalize(uCam-vW);float bl=pow(max(dot(-V,uSun),0.),5.)*(.4+.6*t.r);c+=vC*uSunCol*bl*.55*sh;o=vec4(grade(fogStorm(leafLit(c,n,vW,sh),vW)),1.);}`;
 const VS_INST = `#version 300 es
 layout(location=0) in vec3 aPos;layout(location=1) in vec3 aNor;layout(location=3) in mat4 aM;layout(location=7) in vec4 aCol;
 uniform mat4 uVP,uSM;out vec3 vW,vN;out vec4 vC;out vec4 vS;
@@ -168,6 +168,11 @@ void main(){vec2 uv=vW.xz/${WS}.;vec3 alb=natC(texture(uMap,uv).rgb);float mk=te
  float rp2=sin(vW.x*2.4+vnoise(vW.xz*.4)*6.+vW.z*.9)*.5+.5;alb*=1.-sandy*.10*rp2*k;float peb=step(.93,hash(floor(vW.xz*5.)))*k;alb=mix(alb,vec3(.62,.58,.52)*(.7+.5*hash(floor(vW.xz*5.)+3.)),sandy*peb*.7);
  float wetl=smoothstep(.75,.05,vW.y)*sandy;alb*=1.-wetl*.32;alb=mix(alb,alb*vec3(.9,.97,1.05),wetl*.4);
  float spk=step(.985,hash(floor(vW.xz*14.)+floor(uCam.xz*.7)))*snowy0*k;alb+=vec3(spk*.5);alb=mix(alb,alb*vec3(.86,.92,1.06),snowy0*smoothstep(.5,.2,vnoise(vW.xz*.25))*.35);
+ {float dp=smoothstep(.66,.8,vnoise(vW.xz*.05+11.)+vnoise(vW.xz*.31)*.18)*grassy;vec3 dirt=vec3(.45,.36,.25)*(.82+.3*gr);alb=mix(alb,dirt,dp*.85);
+  float pb=step(.9,hash(floor(vW.xz*7.)))*dp*k;alb=mix(alb,vec3(.6,.57,.52)*(.8+.4*hash(floor(vW.xz*7.)+1.)),pb*.8);
+  vec2 bq=vW.xz;float b0=vnoise(bq*3.3)+.5*vnoise(bq*9.7),bx=vnoise((bq+vec2(.05,0.))*3.3)+.5*vnoise((bq+vec2(.05,0.))*9.7),bz=vnoise((bq+vec2(0.,.05))*3.3)+.5*vnoise((bq+vec2(0.,.05))*9.7);
+  float bs=k*(1.1*grassy*(1.-dp)+1.6*sandy+1.3*dp+.4*snowy0);nn=normalize(nn+vec3(b0-bx,0.,b0-bz)*bs*2.2);
+  float ao2=mix(1.,.82+.18*smoothstep(.3,.8,b0),k*(grassy+dp));alb*=ao2;}
  if(rocky>.001){vec3 aw=abs(nn);vec2 ru=aw.x>aw.z?vW.zy:vW.xy;float b=vW.y*.3+vnoise(vW.xz*.03)*2.5+vnoise(ru*.15)*.5;float bf=fract(b),bi=floor(b);float lay=mix(hash(vec2(bi,7.)),hash(vec2(bi+1.,7.)),smoothstep(.75,1.,bf));
   float ledge=.86+.14*smoothstep(0.,.1,bf);float cr=abs(vnoise(ru*vec2(.32,.09)+bi*.0)*2.-1.),cr2=abs(vnoise(ru*vec2(.9,.3)+5.)*2.-1.);float crack=(.8+.32*vnoise(vec2(ru.x*.45,ru.y*.05+bi*1.7)))*mix(.7,1.,smoothstep(0.,.022,cr))*mix(.88,1.,smoothstep(0.,.03,cr2));
   float grain=mix(1.,.86+.28*(vnoise(ru*1.7)*.6+vnoise(ru*5.)*.4),k);float big=.8+.35*vnoise(ru*.07+2.);
@@ -481,7 +486,7 @@ class Batch {
 }
 let DEF_A = 1;
 const BOX = new Batch(0, 12000), CYL = new Batch(1, 2500), SPH = new Batch(2, 3000), PYR = new Batch(3, 600), RBOX = new Batch(4, 5000);
-const TBOX = new Batch(0, 64), TPYR = new Batch(3, 8), GLS = new Batch(0, 1500), VB = [new Batch(0, 96), new Batch(1, 48), new Batch(2, 48), new Batch(3, 8)]; // translucent (build preview)
+const TBOX = new Batch(0, 64), TPYR = new Batch(3, 8), GLS = new Batch(0, 1500), VB = [new Batch(0, 240), new Batch(1, 64), new Batch(2, 48), new Batch(3, 8)]; // translucent (build preview)
 const SHAPES = [BOX, CYL, SPH, PYR]; SHAPES.push(RBOX); const RBOX_ADD = function (...a) { return RBOX.add(...a); };
 // model = array of parts [shape, x,y,z, sx,sy,sz, color, rotX?, rotZ?]
 let WRAPF = null;
@@ -680,15 +685,20 @@ function makeCloudTex() { const N = 256, d = new Uint8Array(N * N * 4);
   const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
   return t; }
 
-function makeLeafTex() { const W = 512, Hh = 256, cv2 = document.createElement('canvas'); cv2.width = W; cv2.height = Hh; const x = cv2.getContext('2d'); let a = 9137; const r = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
-  // broadleaf cluster (left half)
-  for (let i = 0; i < 95; i++) { const t = i / 95, ang = r() * 6.283, d = Math.sqrt(r()) * 88, px = 128 + Math.cos(ang) * d, py = 128 + Math.sin(ang) * d, rot = ang + (r() - .5) * 1.2, L = 22 + r() * 18, Wd = L * (.42 + r() * .14), g = Math.floor(120 + 135 * (t * .7 + r() * .3));
-    x.save(); x.translate(px, py); x.rotate(rot); x.fillStyle = `rgb(${g},${g},${g})`; x.beginPath(); x.moveTo(-L * .5, 0); x.quadraticCurveTo(0, -Wd, L * .5, 0); x.quadraticCurveTo(0, Wd, -L * .5, 0); x.fill();
-    x.strokeStyle = `rgba(0,0,0,.22)`; x.lineWidth = 1.2; x.beginPath(); x.moveTo(-L * .45, 0); x.lineTo(L * .4, 0); x.stroke(); x.restore(); }
+function makeLeafTex() { const W = 1024, Hh = 512, cv2 = document.createElement('canvas'); cv2.width = W; cv2.height = Hh; const x = cv2.getContext('2d'); let a = 9137; const r = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
+  // R = light/shade across each leaf, G = per-leaf tint seed (shader varies hue), A = cut-out
+  const leaf = (px, py, rot, L, Wd, sh, tint) => { x.save(); x.translate(px, py); x.rotate(rot);
+    const g = x.createLinearGradient(-L * .5, 0, L * .5, 0); const lo = Math.floor(sh * .55), hi = Math.min(255, Math.floor(sh * 1.08)); g.addColorStop(0, `rgb(${lo},${tint},0)`); g.addColorStop(.65, `rgb(${hi},${tint},0)`); g.addColorStop(1, `rgb(${Math.floor(sh * .9)},${tint},0)`);
+    x.fillStyle = g; x.beginPath(); x.moveTo(-L * .5, 0); const n = 7; for (let k = 1; k <= n; k++) { const u = k / n, xx = -L * .5 + L * u, w = Math.sin(Math.PI * Math.pow(u, .8)) * Wd * (k & 1 ? 1 : .9); x.lineTo(xx, -w); } for (let k = n; k >= 0; k--) { const u = k / n, xx = -L * .5 + L * u, w = Math.sin(Math.PI * Math.pow(u, .8)) * Wd * (k & 1 ? .9 : 1); x.lineTo(xx, w); } x.closePath(); x.fill();
+    x.strokeStyle = `rgba(0,${tint},0,.5)`; x.lineWidth = 1.6; x.beginPath(); x.moveTo(-L * .48, 0); x.lineTo(L * .42, 0); x.stroke(); x.lineWidth = .9;
+    for (let k = 1; k < 5; k++) { const u = -L * .4 + k * L * .17; x.beginPath(); x.moveTo(u, 0); x.lineTo(u + L * .12, -Wd * .55); x.moveTo(u, 0); x.lineTo(u + L * .12, Wd * .55); x.stroke(); } x.restore(); };
+  // broadleaf cluster (left half): back leaves darker, front leaves brighter
+  for (let i = 0; i < 170; i++) { const t = i / 170, ang = r() * 6.283, d = Math.pow(r(), .6) * 190, px = 256 + Math.cos(ang) * d, py = 256 + Math.sin(ang) * d * .95, rot = ang + (r() - .5) * 1.1, L = 44 + r() * 30, Wd = L * (.2 + r() * .08);
+    leaf(px, py, rot, L, Wd, 120 + 135 * (t * .75 + r() * .25), Math.floor(r() * 255)); }
   // needle sprigs (right half)
-  for (let i = 0; i < 26; i++) { const t = i / 26, ang = r() * 6.283, d = Math.sqrt(r()) * 70, sx = 384 + Math.cos(ang) * d, sy = 128 + Math.sin(ang) * d, rot = ang + (r() - .5) * .8, L = 40 + r() * 30, g = Math.floor(110 + 145 * (t * .7 + r() * .3));
-    x.save(); x.translate(sx, sy); x.rotate(rot); x.strokeStyle = `rgb(${g},${g},${g})`; x.lineCap = 'round'; x.lineWidth = 2.6; x.beginPath(); x.moveTo(-L * .5, 0); x.lineTo(L * .5, 0); x.stroke(); x.lineWidth = 2.1;
-    for (let k = 0; k < L; k += 3.2) { const u = -L * .5 + k, nl = 9 * (1 - Math.abs(u) / (L * .5)) + 4; x.beginPath(); x.moveTo(u, 0); x.lineTo(u + nl * .6, -nl); x.moveTo(u, 0); x.lineTo(u + nl * .6, nl); x.stroke(); } x.restore(); }
+  for (let i = 0; i < 46; i++) { const t = i / 46, ang = r() * 6.283, d = Math.sqrt(r()) * 150, sx = 768 + Math.cos(ang) * d, sy = 256 + Math.sin(ang) * d, rot = ang + (r() - .5) * .8, L = 80 + r() * 60, g = Math.floor(110 + 145 * (t * .7 + r() * .3)), tn = Math.floor(r() * 255);
+    x.save(); x.translate(sx, sy); x.rotate(rot); x.lineCap = 'round'; x.strokeStyle = `rgb(${Math.floor(g * .6)},${tn},0)`; x.lineWidth = 4.5; x.beginPath(); x.moveTo(-L * .5, 0); x.lineTo(L * .5, 0); x.stroke();
+    for (let k = 0; k < L; k += 4.2) { const u = -L * .5 + k, f = 1 - Math.abs(u) / (L * .5), nl = 17 * f + 6; x.strokeStyle = `rgb(${Math.floor(g * (.8 + .25 * (k / L)))},${tn},0)`; x.lineWidth = 2.6; x.beginPath(); x.moveTo(u, 0); x.lineTo(u + nl * .55, -nl); x.moveTo(u, 0); x.lineTo(u + nl * .55, nl * .9); x.stroke(); } x.restore(); }
   const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv2); gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   return t; }
@@ -2630,7 +2640,7 @@ function setTOD(t) { t = ((t % 1) + 1) % 1; const f = t * 4, i = Math.floor(f) %
   L(A.sun, B.sun, R.sun); const l = Math.hypot(R.sun[0], R.sun[1], R.sun[2]); R.sun[0] /= l; R.sun[1] /= l; R.sun[2] /= l; L(A.sc, B.sc, R.sunCol); L(A.sa, B.sa, R.skyA); L(A.ga, B.ga, R.gndA); L(A.fog, B.fog, R.fog); L(A.zen, B.zen, R.zen); }
 const GLC = [.62, .86, .97];
 const MAGZ = { ar: .17, sar: .17, burst: -.14, smg: .12, semi: .16, pistol: -.02 }, MAGLESS = {};
-function magless(id, rar, mz) { const k = id + rar; if (!MAGLESS[k]) MAGLESS[k] = modelFor(id, rar).filter(p => !(p[0] === 0 && p[2] <= -.05 && Math.abs(p[3] - mz) < .06)); return MAGLESS[k]; }
+function magless(id, rar, mz) { const k = id + rar; if (!MAGLESS[k]) MAGLESS[k] = modelFor(id, rar).filter(p => !((p[0] === 0 || p[0] === 4) && p[2] <= -.05 && Math.abs(p[3] - mz) < .06)); return MAGLESS[k]; }
 const VM = { ads: 0, sx: 0, sy: 0, ok: false, mx: 0, my: 0, mz: 0 }, VBOX = VB[0], VCYL = VB[1], VSPH = VB[2];
 function beamV(ax, ay, az, bx, by, bz, wd) { const dx = bx - ax, dy = by - ay, dz = bz - az, l = Math.hypot(dx, dy, dz) || .001; xPush(); M4.translate(X, (ax + bx) / 2, (ay + by) / 2, (az + bz) / 2); M4.rotY(X, Math.atan2(dx, dz)); M4.rotX(X, -Math.asin(dy / l)); VBOX.add(0, 0, 0, wd, .006, l, [.96, .95, .9]); xPop(); }
 function drawViewmodel(dt) {
