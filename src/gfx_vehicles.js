@@ -74,10 +74,10 @@ function drawBoatV2(b, d) {
   // stern light + Ducky flag
   TUBE(.72, .95, -2.05, .72, 1.95, -2.05, .018, VK.chr); SPH.add(.72, 1.98, -2.05, .07, .07, .07, [1, 1, .9], 2.2);
   for (let k = 0; k < 4; k++) { const wv = Math.sin(R.time * 7 - k * .9 + b.x) * (.03 + k * .025) * (1 + sp * .04); BOX.add(.72 + wv, 1.78, -2.15 - k * .13, .015, .26, .13, k % 2 ? VK.yel : VK.blk); }
-  if (sp > 3 && R.time - (b.ripT || 0) > .3 && getH(b.x, b.z) < -.3) { b.ripT = R.time; addRipple(b.x - Math.sin(b.yaw) * 2.5, b.z - Math.cos(b.yaw) * 2.5); }
+  if (sp > 3 && !R.test && R.time - (b.ripT || 0) > .3 && getH(b.x, b.z) < -.3) { b.ripT = R.time; addRipple(b.x - Math.sin(b.yaw) * 2.5, b.z - Math.cos(b.yaw) * 2.5); }
   // spray
-  if (sp > 9 && d < 70 && getH(b.x, b.z) < -.3) { const sy = Math.sin(b.yaw), cy = Math.cos(b.yaw); for (const s of [-1, 1]) if (rnd() < .6) spawnP(b.x + sy * 1.4 + cy * s * .9, .25, b.z + cy * 1.4 - sy * s * .9, cy * s * rr(1.5, 3.5) - b.vx * .2, rr(1.2, 2.8), -sy * s * rr(1.5, 3.5) - b.vz * .2, .8, .3, 1.4, .92, .96, 1, .55, 0, 0);
-    if (rnd() < .5) spawnP(b.x - sy * 2.7, .15, b.z - cy * 2.7, rr(-.8, .8), rr(1, 2.5), rr(-.8, .8), .7, .35, 1.2, .95, .98, 1, .5, 0, 0); }
+  const WL = waterLvl(b.x, b.z); if (sp > 9 && d < 70 && wetAt(b.x, b.z)) { const sy = Math.sin(b.yaw), cy = Math.cos(b.yaw); for (const s of [-1, 1]) if (rnd() < .6) spawnP(b.x + sy * 1.4 + cy * s * .9, WL + .25, b.z + cy * 1.4 - sy * s * .9, cy * s * rr(1.5, 3.5) - b.vx * .2, rr(1.2, 2.8), -sy * s * rr(1.5, 3.5) - b.vz * .2, .8, .3, 1.4, .92, .96, 1, .55, 0, 0);
+    if (rnd() < .5) spawnP(b.x - sy * 2.7, WL + .15, b.z - cy * 2.7, rr(-.8, .8), rr(1, 2.5), rr(-.8, .8), .7, .35, 1.2, .95, .98, 1, .5, 0, 0); }
 }
 function VEHX(b, d) { if (b.boat) drawBoatV2(b, d); else drawBikeV2(b, d); }
 
@@ -102,18 +102,19 @@ function mkEngine() { if (!AC || !NOISE) return null; try {
   for (const o of [o1, o2, o3, lfo, ns, ws2]) o.start(); return { out, lp, o1, o2, o3, lfo, ld, nb, ng, wg, rpm: 1100, gear: 1 }; } catch (e) { return null; } }
 const GEARS = [0, 6.5, 11.5, 16.5, 21.5, 30];
 function engVoice(E, b, vol, dt) {
+  if (AC.state === 'suspended') try { AC.resume(); } catch (e) { }
   const t = AC.currentTime, s = Math.abs(b.speed || 0), thr = Math.max(0, b.thr || 0), sm = (p, v, k) => p.setTargetAtTime(v, t, k || .04);
   if (!b.boat) {
     let g = 1; while (g < 5 && s > GEARS[g]) g++; if (g !== E.gear) { E.shift = g > E.gear ? .12 : 0; E.gear = g; }
     const lo = GEARS[g - 1], hi = GEARS[g], fr = Math.min(1, Math.max(0, (s - lo) / (hi - lo))), air = !b.onGround && b.rider;
     let tr = s < .5 ? 1150 + thr * 2600 : 2400 + fr * 6400 + thr * 500; if (air) tr = 7000 + thr * 2500; if (b.fl) tr = 1300 + thr * 3200;
     E.shift = Math.max(0, (E.shift || 0) - dt); if (E.shift > 0) tr *= .72; E.rpm += (tr - E.rpm) * Math.min(1, dt * (tr > E.rpm ? 7 : 4));
-    const f = E.rpm / 60; sm(E.o1.frequency, f); sm(E.o2.frequency, f * 1.007); sm(E.o3.frequency, f * .5); sm(E.lfo.frequency, f * .5); sm(E.ld.gain, .5 - thr * .15);
-    sm(E.lp.frequency, 260 + E.rpm * .14 + thr * 900); sm(E.nb.frequency, 600 + E.rpm * .18); sm(E.ng.gain, vol * (.05 + thr * .12)); sm(E.out.gain, vol * (.5 + thr * .45) * (E.shift > 0 ? .55 : 1)); sm(E.wg.gain, b.fl ? vol * .5 : 0);
+    const f = E.rpm / 30; sm(E.o1.frequency, f); sm(E.o2.frequency, f * 1.007); sm(E.o3.frequency, f * .5); sm(E.lfo.frequency, f * .25); sm(E.ld.gain, .45 - thr * .15);
+    sm(E.lp.frequency, 900 + E.rpm * .3 + thr * 1600); sm(E.nb.frequency, 600 + E.rpm * .18); sm(E.ng.gain, vol * (.05 + thr * .12)); sm(E.out.gain, vol * (.5 + thr * .45) * (E.shift > 0 ? .55 : 1)); sm(E.wg.gain, b.fl ? vol * .5 : 0);
   } else {
     const wet = getH(b.x, b.z) < -.3, tr = 900 + Math.min(1, s / 42) * 4800 + thr * 1400; E.rpm += (tr - E.rpm) * Math.min(1, dt * 3.5);
-    const f = E.rpm / 60; sm(E.o1.frequency, f); sm(E.o2.frequency, f * 1.5); sm(E.o3.frequency, f); sm(E.lfo.frequency, f); sm(E.ld.gain, .3);
-    sm(E.lp.frequency, 380 + E.rpm * .16); sm(E.nb.frequency, 1400 + E.rpm * .2); sm(E.ng.gain, vol * (.04 + thr * .06)); sm(E.out.gain, vol * (.38 + thr * .3)); sm(E.wg.gain, wet ? vol * Math.min(1.1, .25 + s * .03) : 0);
+    const f = E.rpm / 25; sm(E.o1.frequency, f); sm(E.o2.frequency, f * 1.5); sm(E.o3.frequency, f * .5); sm(E.lfo.frequency, f * .5); sm(E.ld.gain, .3);
+    sm(E.lp.frequency, 900 + E.rpm * .3 + thr * 1200); sm(E.nb.frequency, 1400 + E.rpm * .2); sm(E.ng.gain, vol * (.04 + thr * .06)); sm(E.out.gain, vol * (.38 + thr * .3)); sm(E.wg.gain, wet ? vol * Math.min(1.1, .25 + s * .03) : 0);
     if (wet && s > 10 && rnd() < dt * s * .12) noise(220 + rnd() * 200, 1.2, .12, vol * .25, 'lowpass');
   } }
 var ENGV = { me: null, oth: null };
@@ -121,14 +122,27 @@ function vehAudio(dt) {
   if (ENGINE) ENGINE.g.gain.value = 0; if (!AC) return;
   if (!ENGV.me) { ENGV.me = mkEngine(); ENGV.oth = mkEngine(); if (!ENGV.me) return; }
   const pb = PLAYER && PLAYER.alive ? PLAYER.bike : null, mute = 1;
-  if (pb) engVoice(ENGV.me, pb, .11 * mute, dt); else { ENGV.me.out.gain.setTargetAtTime(0, AC.currentTime, .08); ENGV.me.ng.gain.setTargetAtTime(0, AC.currentTime, .08); ENGV.me.wg.gain.setTargetAtTime(0, AC.currentTime, .08); }
+  if (pb) engVoice(ENGV.me, pb, .3 * mute, dt); else { ENGV.me.out.gain.setTargetAtTime(0, AC.currentTime, .08); ENGV.me.ng.gain.setTargetAtTime(0, AC.currentTime, .08); ENGV.me.wg.gain.setTargetAtTime(0, AC.currentTime, .08); }
   let nb = null, nd = 70; for (const b of BIKES_L) if (b !== pb && b.rider && !b.sunk) { const dd = Math.hypot(b.x - R.cam[0], b.z - R.cam[2]); if (dd < nd) { nd = dd; nb = b; } }
-  if (nb) engVoice(ENGV.oth, nb, .14 * mute / (1 + nd / 9), dt); else { ENGV.oth.out.gain.setTargetAtTime(0, AC.currentTime, .1); ENGV.oth.ng.gain.setTargetAtTime(0, AC.currentTime, .1); ENGV.oth.wg.gain.setTargetAtTime(0, AC.currentTime, .1); }
+  if (nb) engVoice(ENGV.oth, nb, .35 * mute / (1 + nd / 9), dt); else { ENGV.oth.out.gain.setTargetAtTime(0, AC.currentTime, .1); ENGV.oth.ng.gain.setTargetAtTime(0, AC.currentTime, .1); ENGV.oth.wg.gain.setTargetAtTime(0, AC.currentTime, .1); }
 }
 function vehTick(dt) {
   for (const b of BIKES_L) { if (!b.home) b.home = [b.x, b.z, b.yaw, b.y];
     if (b.rider && !b.lastU) continue; if (b.rider && R.time - b.lastU > .3) { /* remote rider */ }
-    if (!b.boat && !b.rider && !b.sunk) { const g0 = floorAt(b.x, b.z, b.y + .5); if (g0 < -.55 && b.y < .2) { b.fT = (b.fT || 0) + dt; b.y = -.5 + Math.sin(R.time * 2.3 + b.x) * .06; if (b.fT >= 7) vehSink(b); } }
+    if (b.boat && !b.rider && R.test && inPool(b.x, b.z)) b.y = TPOOL.wl;
+    if (!b.boat && !b.rider && !b.sunk) { const g0 = floorAt(b.x, b.z, b.y + .5), wl = waterLvl(b.x, b.z); if (g0 < wl - .55 && b.y < wl + .2) { b.fT = (b.fT || 0) + dt; b.y = wl - .5 + Math.sin(R.time * 2.3 + b.x) * .06; if (b.fT >= 7) vehSink(b); } }
     if (b.sunk) { b.sinkT += dt; const fl = floorAt(b.x, b.z, b.y + .5); b.y = Math.max(fl, b.y - dt * (.6 + b.sinkT * .4)); b.pitchV = Math.min(.5, (b.pitchV || 0) + dt * .2); if (rnd() < dt * 8 && b.sinkT < 4) spawnP(b.x + rr(-.5, .5), .05, b.z + rr(-.5, .5), 0, rr(.5, 1), 0, .3, .15, .8, .85, .95, 1, .5, 0, 0);
       if (b.sinkT > 8 && Math.hypot(b.home[0] - R.cam[0], b.home[1] - R.cam[2]) > 30) { b.x = b.home[0]; b.z = b.home[1]; b.yaw = b.home[2]; b.y = getH(b.x, b.z); b.sunk = false; b.fT = 0; b.fl = 0; b.pitchV = 0; b.speed = 0; } } }
 }
+
+function inPool(x, z) { return R.test && x > TPOOL.x0 && x < TPOOL.x1 && z > TPOOL.z0 && z < TPOOL.z1; }
+function waterLvl(x, z) { return inPool(x, z) ? TPOOL.wl : 0; }
+function wetAt(x, z) { return R.test ? inPool(x, z) : getH(x, z) < -.3; }
+function testPoolDraw() { const P = TPOOL, cx = (P.x0 + P.x1) / 2, cz = (P.z0 + P.z1) / 2; xReset(); GLS.add(cx, P.wl, cz, P.x1 - P.x0, .05, P.z1 - P.z0, [.12, .5, .72], .62);
+  for (let i = 0; i < 10; i++) { const t = R.time * .6 + i * 1.7, wx = P.x0 + 3 + ((i * 7.3 + t * 2) % (P.x1 - P.x0 - 6)), wz = P.z0 + 3 + ((i * 11.1 + t * 1.3) % (P.z1 - P.z0 - 6)); GLS.add(wx, P.wl + .03, wz, 3 + Math.sin(t) * 1.2, .02, .25, [.8, .95, 1], .22); } }
+(function () { const uo = updateBoat; updateBoat = function (b, dt, thr, steer, brake) { if (!R.test) return uo(b, dt, thr, steer, brake);
+  const wet = inPool(b.x, b.z), vmax = wet ? 26 : 2.5; if (thr > 0) b.speed += (vmax - b.speed) * Math.min(1, dt * (wet ? .7 : 2)) * thr; else if (thr < 0) b.speed += (-6 - b.speed) * Math.min(1, dt * 1.2); else b.speed *= Math.exp(-dt * (wet ? .5 : 3)); if (brake) b.speed *= Math.exp(-dt * 2.2); if (b.speed > vmax) b.speed += (vmax - b.speed) * Math.min(1, dt * 3);
+  b.yaw -= steer * (1.7 - Math.min(1, Math.abs(b.speed) / 42) * .7) * Math.min(1, Math.abs(b.speed) / 5) * Math.sign(b.speed || 1) * dt; b.lean += (steer * Math.min(1, Math.abs(b.speed) / 18) * .3 - b.lean) * Math.min(1, dt * 4);
+  b.vx = Math.sin(b.yaw) * b.speed; b.vz = Math.cos(b.yaw) * b.speed; let nx = b.x + b.vx * dt, nz = b.z + b.vz * dt; if (wet && !inPool(nx, nz)) { nx = Math.min(TPOOL.x1 - 1.6, Math.max(TPOOL.x0 + 1.6, nx)); nz = Math.min(TPOOL.z1 - 1.6, Math.max(TPOOL.z0 + 1.6, nz)); if (Math.abs(b.speed) > 6) sfx3('tick', b.x, b.z, .4); b.speed *= .3; }
+  b.x = nx; b.z = nz; b.y = wet ? TPOOL.wl + Math.sin(R.time * 2.1 + b.x * .2) * .06 : TA.y; b.vy = 0; b.onGround = true; b.pitchV = Math.min(.14, Math.max(0, b.speed) * .004) + Math.sin(R.time * 1.7) * .02; b.thr = thr; b.steer = steer; b.lastU = R.time;
+  if (b.rider) { const r = b.rider; r.x = b.x; r.y = b.y; r.z = b.z; r.vx = b.vx; r.vz = b.vz; r.vy = 0; r.onGround = true; } }; })();
