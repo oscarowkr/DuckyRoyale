@@ -22,6 +22,7 @@ function fxProgs() { if (FXP) return FXP; const H = '#version 300 es\nprecision 
       float lin(float d){float z=d*2.-1.;return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-z*(uNF.y-uNF.x));}
       float h12(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
       void main(){vec3 c=texture(uC,vU).rgb;float d=texture(uD,vU).r;float z=lin(d);
+        if(d>=.99999){vec3 a=c*.2;float wsum=.2;for(int i=0;i<12;i++){float an=float(i)*2.3999;float rr=1.2+float(i)*.32;vec2 q=vU+vec2(cos(an),sin(an))*rr*uPx*1.6;float sk=step(.99999,texture(uD,q).r);a+=texture(uC,q).rgb*sk;wsum+=sk;}c=a/wsum;}
         // screen-space AO (8 taps, depth-scaled radius)
         float ao=1.;if(uAO>0.&&d<.99999){float r=clamp(16./z,1.5,22.);float occ=0.;float a0=h12(vU*917.)*6.283;
           for(int i=0;i<8;i++){float a=a0+float(i)*2.3999;float rr=r*(.35+.65*fract(float(i)*.618+.1));vec2 q=vU+vec2(cos(a),sin(a))*rr*uPx;float zs=lin(texture(uD,q).r);float dz=z-zs;occ+=smoothstep(.06,.6,dz)*(1.-smoothstep(1.2,3.5,dz));}

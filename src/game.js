@@ -165,7 +165,7 @@ void main(){vec2 uv=vW.xz/${WS}.;vec3 alb=natC(texture(uMap,uv).rgb);float mk=te
  float d=distance(vW,uCam);float k=1.-smoothstep(70.,300.,d);
  float gr=vnoise(vW.xz*2.1)*.4+vnoise(vW.xz*7.)*.35+vnoise(vW.xz*23.)*.25;
  float st=vnoise(vec2(vW.y*2.2+vnoise(vW.xz*.3)*3.,dot(vW.xz,vec2(.21,.13))))*.6+abs(vnoise(vW.xz*1.3)*2.-1.)*.4;
- float rocky=1.-smoothstep(.70,.80,nn.y);
+ float rocky=1.-smoothstep(.56,.68,nn.y+(vnoise(vW.xz*.08)-.5)*.08);
  float det=mix(.90+.18*vnoise(vW.xz*11.),.80+.36*gr,mk);
  alb*=mix(1.,det,k)*(.94+.12*vnoise(vW.xz*.11));
  float sandy=smoothstep(.80,.9,alb.r)*smoothstep(.62,.5,alb.b/max(alb.r,.01))*step(alb.b,.8);float snowy0=smoothstep(.8,.9,min(alb.r,alb.b));float grassy=(1.-sandy)*(1.-snowy0)*smoothstep(.02,.12,alb.g-max(alb.r,alb.b)*.92);
@@ -183,6 +183,7 @@ void main(){vec2 uv=vW.xz/${WS}.;vec3 alb=natC(texture(uMap,uv).rgb);float mk=te
   float bs=k*(1.1*grassy*(1.-dp)+1.6*sandy+1.3*dp+.4*snowy0);nn=normalize(nn+vec3(b0-bx,0.,b0-bz)*bs*3.4);
   float tuft=vnoise(vW.xz*1.6)*.55+vnoise(vW.xz*5.3)*.45;alb*=mix(1.,.84+.32*tuft,k*grassy*(1.-dp));{float pt=vnoise(vW.xz*.022+9.)*.6+vnoise(vW.xz*.07)*.4;alb=mix(alb,alb*vec3(1.18,1.1,.62),grassy*smoothstep(.6,.8,pt)*.55);alb=mix(alb,alb*vec3(.8,1.02,.82),grassy*smoothstep(.4,.2,pt)*.4);}
   float ao2=mix(1.,.82+.18*smoothstep(.3,.8,b0),k*(grassy+dp));alb*=ao2;}
+ {float pr=smoothstep(.05,.13,alb.r-alb.g)*smoothstep(.0,.05,alb.g-alb.b)*(1.-sandy)*(1.-grassy)*(1.-snowy0);rocky=max(rocky,pr*.92);}
  if(rocky>.001){vec3 aw=abs(nn);vec2 ru=aw.x>aw.z?vW.zy:vW.xy;float b=vW.y*.3+vnoise(vW.xz*.03)*2.5+vnoise(ru*.15)*.5;float bf=fract(b),bi=floor(b);float lay=mix(hash(vec2(bi,7.)),hash(vec2(bi+1.,7.)),smoothstep(.75,1.,bf));
   float ledge=.86+.14*smoothstep(0.,.1,bf);float cr=abs(vnoise(ru*vec2(.32,.09)+bi*.0)*2.-1.),cr2=abs(vnoise(ru*vec2(.9,.3)+5.)*2.-1.);float crack=(.8+.32*vnoise(vec2(ru.x*.45,ru.y*.05+bi*1.7)))*mix(.7,1.,smoothstep(0.,.022,cr))*mix(.88,1.,smoothstep(0.,.03,cr2));
   float grain=mix(1.,.86+.28*(vnoise(ru*1.7)*.6+vnoise(ru*5.)*.4),k);float big=.8+.35*vnoise(ru*.07+2.);
@@ -279,7 +280,7 @@ void main(){vec2 p=vW.xz;float hg=(hAt(p)*2.+hAt(p+vec2(2.,0.))+hAt(p-vec2(2.,0.
  float ndv=max(dot(n,v),0.);float fr=.02+.98*pow(1.-ndv,5.);
  vec3 rf=reflect(-v,n);rf.y=max(rf.y,.02);
  vec3 sky=mix(uFog,uZen,pow(rf.y,.5));vec2 cq=rf.xz/(rf.y+.14)*.3+uTime*vec2(.0016,.0008);float cl=smoothstep(.5,.74,cloudN(cq));
- sky=mix(sky,vec3(.9,.93,.98)*clamp(uSkyA*1.1+uSunCol*.45,0.,1.),cl*.75);
+ sky=mix(sky,vec3(.9,.93,.98)*clamp(uSkyA*1.1+uSunCol*.45,0.,1.),cl*.22*smoothstep(.0,.3,rf.y));
  vec3 shal=vec3(.08,.74,.70),mid=vec3(.03,.42,.56),deep=vec3(.01,.13,.32);
  vec3 body=mix(shal,mid,smoothstep(0.,2.5,depth));body=mix(body,deep,smoothstep(2.5,12.,depth));
  float sss=pow(max(dot(v,-normalize(uSun+vec3(0.,.4,0.))+n*.5),0.),3.)*max(hgt+.2,0.)*.9*sea;body+=vec3(.04,.32,.30)*sss;
@@ -837,10 +838,10 @@ const HG = new Float32Array(NV * NV), SEA = new Float32Array(NV * NV);
 function rawHeight(x, z, out) {
   let s = 0; const K = 22; for (const b of BLOBS) s += Math.exp(-(Math.hypot(x - b[0], z - b[1]) - b[2]) / K); for (const b of ISLETS) s += Math.exp(-(Math.hypot(x - b[0], z - b[1]) - b[2]) / 9) * .5;
   const cwx = x + (vnoise(x / 40 + 2, z / 40) - .5) * 26, cwz = z + (vnoise(x / 40, z / 40 + 7) - .5) * 26;
-  let inside = K * Math.log(s + 1e-9) + (fbm(cwx / 60 + 9, cwz / 60 + 4, 3) - 0.5) * 34 + (fbm(cwx / 21 + 3, cwz / 21, 3) - .5) * 16 + (fbm(x / 8, z / 8, 2) - .5) * 5;
+  let inside = K * Math.log(s + 1e-9) + (fbm(cwx / 60 + 9, cwz / 60 + 4, 3) - 0.5) * 34 + (fbm(cwx / 21 + 3, cwz / 21, 3) - .5) * 19 + (fbm(x / 9 + 5, z / 9 + 2, 3) - .5) * 9 + (vnoise(x / 4, z / 4) - .5) * 2.2;
   let lakeIn = false; for (const l of LAKES) if (Math.hypot(x - l[0], z - l[1]) < l[2] + 22) lakeIn = true; if (lakeIn && inside < 30) inside = 30;
-  let wat = 1e9; for (const l of LAKES) wat = Math.min(wat, Math.hypot(x - l[0], z - l[1]) - l[2] + (vnoise(x / 18, z / 18) - .5) * 8 * Math.min(1, l[2] / 30));
-  for (let i = 0; i < RIVERS.length; i++) { const d = riverDist(x, z, i), tp = i === 1 ? 1 - .82 * sstep(.5, 1, PDT) : 1; wat = Math.min(wat, d - ((i === 2 ? 9 : 5.5) + vnoise(x / 14, z / 14) * 3) * tp); }
+  let wat = 1e9; for (const l of LAKES) wat = Math.min(wat, Math.hypot(x - l[0], z - l[1]) - l[2] + ((vnoise(x / 22, z / 22) - .5) * 13 + (vnoise(x / 8 + 3, z / 8) - .5) * 4.5 + (vnoise(x / 3.5, z / 3.5) - .5) * 1.4) * Math.min(1, l[2] / 30));
+  { const rwx = x + (vnoise(x / 26 + 4, z / 26) - .5) * 9, rwz = z + (vnoise(x / 26, z / 26 + 8) - .5) * 9; for (let i = 0; i < RIVERS.length; i++) { const d = riverDist(rwx, rwz, i), tp = i === 1 ? 1 - .82 * sstep(.5, 1, PDT) : 1; wat = Math.min(wat, d - ((i === 2 ? 9 : 5.5) + vnoise(x / 14, z / 14) * 4 + (vnoise(x / 5, z / 5) - .5) * 1.6 + sstep(.6, .8, vnoise(x / 40 + 2, z / 40)) * 3) * tp); } }
   { const di = Math.hypot(x - 236, z - 404) - (13 + (vnoise(x / 7, z / 7) - .5) * 6); wat = Math.max(wat, -di * .6); }
   const land = Math.min(inside, wat);
   if (out) out.sea = inside;
@@ -857,10 +858,11 @@ function rawHeight(x, z, out) {
       let q = M.h * (Math.pow(p, 1.15) * (0.72 + 0.34 * rid) + p * p * 0.06 * rid2 + p * 0.06);
       // Fortnite-style tiers: flat levels with short risers, and smooth ramp corridors between them
       const L = 6, k = q / L, fl = Math.floor(k), tq = L * (fl + sstep(.34, .96, k - fl));
-      const ramp = sstep(.56, .70, vnoise(x / 34 + M.h, z / 34)); q = tq + (q - tq) * ramp;
+      const ramp = sstep(.5, .64, vnoise(x / 34 + M.h, z / 34)); q = tq + (q - tq) * Math.max(ramp, .45);
+      { const gw = 1 - Math.abs(2 * fbm(x / 15 + M.h * 2, z / 15 + 3, 3) - 1); q -= Math.pow(gw, 3) * p * (1 - p) * M.h * .55; q += Math.pow(rid, 4) * p * M.h * .08; }
       if (M.plat) { const top = M.h * M.plat; if (q > top) q = top + (q - top) * 0.06; } m += q; } }
   let hl = 0; for (const Hh of HILLS) { const d = Math.hypot(wx - Hh.x, wz - Hh.z); if (d < Hh.r) { const p = sstep(Hh.r, 0, d); let q = Hh.h * Math.pow(p, 1.25) * (.72 + .5 * fbm(x / 30 + Hh.x, z / 30, 3));
-      const k = q / 4, fl = Math.floor(k), tq = 4 * (fl + sstep(.4, .95, k - fl)); q = tq + (q - tq) * sstep(.52, .68, vnoise(x / 26 + Hh.h, z / 26)); if (q > hl) hl = q; } }
+      const k = q / 4, fl = Math.floor(k), tq = 4 * (fl + sstep(.4, .95, k - fl)); q = q * .8 + tq * .2; q += (1 - Math.abs(2 * fbm(x / 12 + Hh.h, z / 12, 2) - 1)) * p * Hh.h * .12 - Math.pow(1 - Math.abs(2 * fbm(x / 9, z / 9 + Hh.x, 2) - 1), 4) * p * (1 - p) * Hh.h * .5; if (q > hl) hl = q; } }
   return h + (m + hl * (1 - flat)) * sstep(0, 22, land);
 }
 const HILLS = (() => { const r = mulberry(4242), out = [];
@@ -950,10 +952,10 @@ function addTree(x, z, kind, s) {
   if (kind === 'oak' || kind === 'maple') {
     const cols = kind === 'oak' ? [[.22, .58, .16], [.32, .68, .19], [.18, .52, .20], [.40, .68, .15], [.26, .62, .22]] : [[.96, .48, .10], [.90, .24, .10], [1., .74, .16], [.82, .34, .08], [.98, .60, .14]];
     const c0 = pick(cols), bk = kind === 'oak' ? C.bark : [.36, .25, .18], lean = rr(-.25, .25), tx = x + Math.cos(rot) * lean, tz = z + Math.sin(rot) * lean;
-    gn.cyl(x, y, z, .78 * s, .46 * s, .9 * s, 8, bk, 0, 0, false); gn.beam(x, y + .8 * s, z, tx, y + 3.6 * s, tz, .82 * s, .82 * s, bk);
-    const nb = 3 + (rnd() < .5 ? 1 : 0);
-    for (let i = 0; i < nb; i++) { const a = rot + i * 6.28 / nb + rr(-.3, .3), r = rr(1.5, 2.2) * s, bx = tx + Math.cos(a) * r, bz = tz + Math.sin(a) * r, by = y + rr(4.2, 5.4) * s;
-      gn.mat = 3; gn.beam(tx, y + rr(2.6, 3.4) * s, tz, bx, by - .4 * s, bz, .26 * s, .26 * s, bk); gn.mat = 4; { const lc = pick(cols); gn.lump(bx, by, bz, rr(.85, 1.0) * s, rr(.65, .75) * s, rr(.85, 1.0) * s, shade(lc, rr(.78, .88)), .42, sd + i, .32); leafy(bx, by, bz, 2.4 * s, 1.8 * s, 2.4 * s, lc, 22, sd + i * 5.1); } }
+    gn.cyl(x, y - .1 * s, z, 1.05 * s, .5 * s, 1.1 * s, 9, bk, 0, 0, false); for (let k = 0; k < 4; k++) { const ra = rot + k * 1.571 + .4; gn.beam(x, y + .7 * s, z, x + Math.cos(ra) * 1.25 * s, y - .15, z + Math.sin(ra) * 1.25 * s, .32 * s, .26 * s, bk); } gn.beam(x, y + .8 * s, z, tx, y + 3.6 * s, tz, .82 * s, .82 * s, bk);
+    const nb = 5 + (rnd() < .5 ? 1 : 0);
+    for (let i = 0; i < nb; i++) { const a = rot + i * 6.28 / nb + rr(-.3, .3), r = rr(1.8, 2.6) * s, bx = tx + Math.cos(a) * r, bz = tz + Math.sin(a) * r, by = y + rr(4.0, 5.8) * s;
+      gn.mat = 3; gn.beam(tx, y + rr(2.6, 3.4) * s, tz, bx, by - .4 * s, bz, .26 * s, .26 * s, bk); gn.mat = 4; { const lc = pick(cols); gn.lump(bx, by, bz, rr(1.15, 1.4) * s, rr(.9, 1.05) * s, rr(1.15, 1.4) * s, shade(lc, rr(.72, .84)), .42, sd + i, .32); leafy(bx, by, bz, 2.4 * s, 1.8 * s, 2.4 * s, lc, 22, sd + i * 5.1); } }
     canopy(gn, tx, y + 6.6 * s, tz, 3.8 * s, 3.7 * s, cols, sd + 9, 12);
     gf.cyl(x, y, z, .5 * s, .34 * s, 3.6 * s, 5, bk, 0, 0, false); gf.mat = 4; gf.blob(tx, y + 5.6 * s, tz, 3.3 * s, 2.6 * s, 3.3 * s, c0, .45, rot); ch = 7 * s;
   } else if (kind === 'pine' || kind === 'snowpine') {
