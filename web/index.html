@@ -1416,8 +1416,11 @@ function treeBuild(kind, x, y, z, s, rot, sd, gn, gf) {
       gn.mat = 4; gn.lump(t[0], t[1] - droop * s, t[2], r * .62, r * .5, r * .62, shade(lc, R(.62, .78)), .42, sd + i * 1.3, .3);
       leafy(t[0], t[1] + r * .1 - droop * s, t[2], r * 1.05, r * .78, r * 1.05, lc, kind === 'birch' ? 9 : 13, sd + i * 5.7); }
     let ty = -1e9; for (const t of tips) ty = Math.max(ty, t[1]);
-    gf.mat = 3; gf.cyl(x, y, z, sp.tr * 1.3 * s, sp.tr * s, th, 5, bk, 0, 0, false); gf.mat = 4;
-    let ex = 0; for (const t of tips) ex = Math.max(ex, Math.hypot(t[0] - tx, t[2] - tz)); gf.blob(tx, cy + .2 * s, tz, ex + sp.cl * s * .8, (ty - cy) + sp.cl * s * .9, ex + sp.cl * s * .8, P(sp.cols), .45, rot);
+    let ex = 0, mx2 = 0, mz2 = 0; for (const t of tips) { ex = Math.max(ex, Math.hypot(t[0] - tx, t[2] - tz)); mx2 += t[0]; mz2 += t[2]; } mx2 /= tips.length; mz2 /= tips.length;
+    const RR = ex * .85 + sp.cl * s * .75, HH = Math.max((ty - cy) * .5 + sp.cl * s * .85, RR * .62);
+    gf.mat = 3; gf.cyl(x, y, z, sp.tr * 1.3 * s, sp.tr * .7 * s, Math.max(1, cy - y - HH * .35), 5, bk, 0, 0, false); gf.mat = 4;
+    { const c1 = P(sp.cols), a = rot + .7, d = RR * .32; gf.lump(mx2 - Math.cos(a) * d * .6, cy + HH * .12, mz2 - Math.sin(a) * d * .6, RR * .86, HH, RR * .86, c1, .35, sd + 3.1, .28);
+      gf.lump(mx2 + Math.cos(a) * d, cy + HH * .3, mz2 + Math.sin(a) * d, RR * .58, HH * .7, RR * .58, shade(P(sp.cols), 1.06), .35, sd + 7.7, .3); }
     return ty + sp.cl * s - y; }
   if (kind === 'pine' || kind === 'snowpine' || kind === 'fir') { // ---- conifer: straight trunk, whorls of drooping needle branches, spire
     const fir = kind === 'fir', snow = kind === 'snowpine', c0 = snow ? [.15, .38, .27] : fir ? [.1, .3, .22] : [.13, .38, .2], H = (fir ? 15 : 12.5) * s, bk = C.barkD;
