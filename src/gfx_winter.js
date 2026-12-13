@@ -20,3 +20,6 @@ function buildCover() { if (COV || !R.chunks || !R.chunks.length) return; try {
   COV = { tex, vp }; } catch (e) { console.log('cover', e); COV = null; } }
 (function () { const gw = generateWorld; generateWorld = function () { const r = gw.apply(this, arguments); if (SNOW_AUTO) buildCover(); return r; };
   for (const id of ['aWinPlay', 'aWinDrone']) try { $(id).addEventListener('click', buildCover, true); } catch (e) { } })();
+// overcast winter light: greyer sky/fog, softer cooler sun, brighter cold ambient
+(function () { const st = setTOD; setTOD = function (t) { st(t); if (!snowOn()) return; const M = (o, c, k) => { for (let q = 0; q < 3; q++) o[q] = o[q] + (c[q] - o[q]) * k; };
+  const lum = (R.sunCol[0] + R.sunCol[1] + R.sunCol[2]) / 3; M(R.sunCol, [lum * .8, lum * .86, lum * .95], .75); M(R.fog, [.7, .74, .8], .75); M(R.zen, [.58, .63, .7], .8); M(R.skyA, [.62, .66, .74], .5); M(R.gndA, [.55, .57, .62], .5); }; })();
