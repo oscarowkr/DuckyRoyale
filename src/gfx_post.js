@@ -18,24 +18,25 @@ function fxProgs() { if (FXP) return FXP; const H = '#version 300 es\nprecision 
       for(int i=0;i<4;i++){vec2 o2=vec2(float(i&1),float(i>>1))*2.-1.;vec2 q=vU+o2*uPx;vec3 t=texture(uC,q).rgb;float l=dot(t,vec3(.299,.587,.114));c+=t*smoothstep(.86,1.,l);sky+=step(.99999,texture(uD,q).r);}
       o=vec4(c*.25,sky*.25);}`),
     blur: mkProg(FXVS, H + `uniform sampler2D uT;uniform vec2 uDir;void main(){vec4 s=texture(uT,vU)*.227;s+=(texture(uT,vU+uDir*1.385)+texture(uT,vU-uDir*1.385))*.316;s+=(texture(uT,vU+uDir*3.231)+texture(uT,vU-uDir*3.231))*.07;o=s;}`),
-    comp: mkProg(FXVS, H + `uniform sampler2D uC,uD,uB,uQ;uniform vec2 uPx,uSun,uNF;uniform float uSunVis,uAO,uBloom,uRays;uniform vec3 uSunCol;
+    comp: mkProg(FXVS, H + `uniform sampler2D uC,uD,uB,uQ;uniform vec2 uPx,uSun,uNF;uniform float uSunVis,uAO,uBloom,uRays,uRoll,uLens;uniform vec3 uSunCol;
       float lin(float d){float z=d*2.-1.;return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-z*(uNF.y-uNF.x));}
       float h12(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-      void main(){vec3 c=texture(uC,vU).rgb;float d=texture(uD,vU).r;float z=lin(d);
+      vec2 lensUV(vec2 v){vec2 a=vec2(uPx.y/uPx.x,1.);vec2 c=(v-.5)*a;float cr=cos(uRoll),sr=sin(uRoll);c=mat2(cr,-sr,sr,cr)*c;float r2=dot(c,c);c*=(1.+uLens*r2)/(1.+uLens*.75)*(1.-abs(uRoll)*.9);return c/a+.5;}
+void main(){vec2 U=lensUV(vU);vec2 ca=(U-.5)*uLens*.018;vec3 c=vec3(texture(uC,U+ca).r,texture(uC,U).g,texture(uC,U-ca).b);float d=texture(uD,U).r;float z=lin(d);
         // screen-space AO (8 taps, depth-scaled radius)
-        float ao=1.;if(uAO>0.&&d<.99999){float r=clamp(16./z,1.5,22.);float occ=0.;float a0=h12(vU*917.)*6.283;
-          for(int i=0;i<8;i++){float a=a0+float(i)*2.3999;float rr=r*(.35+.65*fract(float(i)*.618+.1));vec2 q=vU+vec2(cos(a),sin(a))*rr*uPx;float zs=lin(texture(uD,q).r);float dz=z-zs;occ+=smoothstep(.06,.6,dz)*(1.-smoothstep(1.2,3.5,dz));}
+        float ao=1.;if(uAO>0.&&d<.99999){float r=clamp(16./z,1.5,22.);float occ=0.;float a0=h12(U*917.)*6.283;
+          for(int i=0;i<8;i++){float a=a0+float(i)*2.3999;float rr=r*(.35+.65*fract(float(i)*.618+.1));vec2 q=U+vec2(cos(a),sin(a))*rr*uPx;float zs=lin(texture(uD,q).r);float dz=z-zs;occ+=smoothstep(.06,.6,dz)*(1.-smoothstep(1.2,3.5,dz));}
           ao=1.-occ/8.*.75*uAO;}
         c*=ao;
         // bloom
-        vec3 b=texture(uB,vU).rgb;c+=b*uBloom;
+        vec3 b=texture(uB,U).rgb;c+=b*uBloom;
         // sun shafts: radial march over the quarter-res sky mask toward the sun
-        if(uRays>0.&&uSunVis>0.){vec2 dl=(uSun-vU)/14.;vec2 q=vU;float il=0.,w=1.;for(int i=0;i<14;i++){q+=dl;il+=texture(uQ,q).a*w;w*=.93;}
-          float fall=exp(-length((uSun-vU)*vec2(uPx.y/uPx.x,1.))*1.6);c+=uSunCol*il/14.*fall*uSunVis*uRays*.85;}
+        if(uRays>0.&&uSunVis>0.){vec2 dl=(uSun-U)/14.;vec2 q=U;float il=0.,w=1.;for(int i=0;i<14;i++){q+=dl;il+=texture(uQ,q).a*w;w*=.93;}
+          float fall=exp(-length((uSun-U)*vec2(uPx.y/uPx.x,1.))*1.6);c+=uSunCol*il/14.*fall*uSunVis*uRays*.85;}
         // grade: gentle filmic shoulder, lift saturation a touch, warm highlights / cool shadows, vignette
         float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.12);c+=vec3(.012,.004,-.01)*smoothstep(.45,1.,l)+vec3(-.006,0.,.012)*(1.-smoothstep(0.,.35,l));
-        c=c/(1.+max(c-1.,0.)*.8);vec2 v=vU-.5;c*=1.-.32*pow(dot(v,v)*1.75,1.5);
-        c+=(h12(vU*vec2(1931.,1213.))-.5)/255.;o=vec4(c,1.);}`)
+        c=c/(1.+max(c-1.,0.)*.8);vec2 v=U-.5;c*=1.-.32*pow(dot(v,v)*1.75,1.5);
+        c+=(h12(U*vec2(1931.,1213.))-.5)/255.;o=vec4(c,1.);}`)
   }; return FXP; }
 function fxBegin() { let qs = 0, qm = 0; try { qs = QSTEP; qm = QMODE; } catch (e) { } Q.fx = qm === 2 || qs >= 3 ? 0 : (qs >= 2 || (qm === 0 && FX.mobile)) ? 1 : 2; if (Q.fx === 0 || !gl.getExtension) return false; if (!fxAlloc()) return false; gl.bindFramebuffer(gl.FRAMEBUFFER, FX.fb); return true; }
 function fxDraw(p) { gl.useProgram(p.p); gl.bindVertexArray(emptyVAO); gl.drawArrays(gl.TRIANGLES, 0, 3); }
@@ -57,5 +58,5 @@ function fxEnd() { const P2 = fxProgs(); gl.disable(gl.DEPTH_TEST); gl.disable(g
   const X2 = m[0] * cx + m[4] * cy + m[8] * cz + m[12], Y2 = m[1] * cx + m[5] * cy + m[9] * cz + m[13], W2 = m[3] * cx + m[7] * cy + m[11] * cz + m[15];
   let vis = 0, sx = .5, sy = .5; if (W2 > 0) { sx = X2 / W2 * .5 + .5; sy = Y2 / W2 * .5 + .5; const off = Math.max(Math.abs(sx - .5), Math.abs(sy - .5)); vis = Math.max(0, 1 - Math.max(0, off - .5) * 2) * Math.min(1, Math.max(0, s[1] + .05) * 6); }
   gl.uniform2f(C.u.uSun, sx, sy); gl.uniform1f(C.u.uSunVis, vis); const sc = R.sunCol || [1, .9, .7]; gl.uniform3f(C.u.uSunCol, sc[0], sc[1], sc[2]);
-  const hi = Q.fx !== 1 && !FX.mobile; gl.uniform1f(C.u.uAO, hi ? 1 : 0); gl.uniform1f(C.u.uBloom, hi ? .5 : .32); gl.uniform1f(C.u.uRays, hi ? 1 : 0);
+  const hi = Q.fx !== 1 && !FX.mobile; gl.uniform1f(C.u.uAO, hi ? 1 : 0); gl.uniform1f(C.u.uBloom, hi ? .5 : .32); gl.uniform1f(C.u.uRays, hi ? 1 : 0); gl.uniform1f(C.u.uRoll, BODY.roll); gl.uniform1f(C.u.uLens, BODY.lens);
   fxDraw(C); gl.activeTexture(gl.TEXTURE0); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); }

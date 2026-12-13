@@ -853,16 +853,17 @@ function rawHeight(x, z, out) {
   // rolling hills: broad swells + mid knolls + small bumps
   const wx = x + (vnoise(x / 70, z / 70) - .5) * 40, wz = z + (vnoise(x / 70 + 9, z / 70 + 3) - .5) * 40;
   h += amp * (Math.max(0, fbm(wx / 130 + 3, wz / 130 + 7, 4) - 0.30) * 72 + Math.max(0, fbm(wx / 56 + 1, wz / 56, 3) - 0.31) * 42 + (fbm(wx / 30 + 7, wz / 30 + 2, 2) - 0.5) * 5 + (fbm(x / 17, z / 17, 2) - 0.5) * 2.2);
-  let m = 0; for (const M of MOUNTS) { const d = segDist(wx, wz, M.ax, M.az, M.bx, M.bz), R1 = M.r * 1.45; if (d < R1) { const p = sstep(R1, 0, d);
-      const rid = 1 - Math.abs(2 * fbm(x / 46 + M.h, z / 46, 4) - 1), rid2 = 1 - Math.abs(2 * fbm(x / 19 + 4, z / 19 + M.h, 3) - 1);
-      let q = M.h * (Math.pow(p, 1.15) * (0.72 + 0.34 * rid) + p * p * 0.06 * rid2 + p * 0.06);
-      // Fortnite-style tiers: flat levels with short risers, and smooth ramp corridors between them
-      const L = 6, k = q / L, fl = Math.floor(k), tq = L * (fl + sstep(.34, .96, k - fl));
-      const ramp = sstep(.5, .64, vnoise(x / 34 + M.h, z / 34)); q = tq + (q - tq) * Math.max(ramp, .45);
-      { const gw = 1 - Math.abs(2 * fbm(x / 15 + M.h * 2, z / 15 + 3, 3) - 1); q -= Math.pow(gw, 3) * p * (1 - p) * M.h * .55; q += Math.pow(rid, 4) * p * M.h * .08; }
-      if (M.plat) { const top = M.h * M.plat; if (q > top) q = top + (q - top) * 0.06; } m += q; } }
-  let hl = 0; for (const Hh of HILLS) { const d = Math.hypot(wx - Hh.x, wz - Hh.z); if (d < Hh.r) { const p = sstep(Hh.r, 0, d); let q = Hh.h * Math.pow(p, 1.25) * (.72 + .5 * fbm(x / 30 + Hh.x, z / 30, 3));
-      const k = q / 4, fl = Math.floor(k), tq = 4 * (fl + sstep(.4, .95, k - fl)); q = q * .8 + tq * .2; q += (1 - Math.abs(2 * fbm(x / 12 + Hh.h, z / 12, 2) - 1)) * p * Hh.h * .12 - Math.pow(1 - Math.abs(2 * fbm(x / 9, z / 9 + Hh.x, 2) - 1), 4) * p * (1 - p) * Hh.h * .5; if (q > hl) hl = q; } }
+  let m = 0; for (const M of MOUNTS) { const d = segDist(wx, wz, M.ax, M.az, M.bx, M.bz), R1 = M.r * 1.6; if (d < R1) { const p = sstep(R1, 0, d);
+      const ux = x + (vnoise(x / 33 + M.h, z / 33) - .5) * 30, uz = z + (vnoise(x / 33, z / 33 + M.h) - .5) * 30;
+      let rm = 0, amp = 1, fr = 1 / 70, wgt = 1; for (let o = 0; o < 4; o++) { let n = 1 - Math.abs(2 * vnoise(ux * fr + o * 7.1 + M.h, uz * fr + o * 3.3) - 1); n *= n; n *= wgt; wgt = Math.min(1, n * 1.6); rm += n * amp; amp *= .5; fr *= 2.1; }
+      const peaks = .55 + .7 * vnoise(x / 48 + M.h * 3, z / 48 + 11);
+      let q = M.h * (Math.pow(p, 1.7) * (.42 + .62 * rm) * peaks + p * .1);
+      const cliff = sstep(.62, .7, vnoise(x / 27 + 3, z / 27 + M.h)); if (cliff > 0) { const L = 9, k = q / L, fl = Math.floor(k); q = q + (L * (fl + sstep(.15, .45, k - fl)) - q) * cliff * .7; }
+      if (M.plat) { const top = M.h * M.plat; if (q > top) q = top + (q - top) * 0.08; } m = Math.max(m, q) + Math.min(m, q) * .15; } }
+  let hl = 0; for (const Hh of HILLS) { const ang = Hh.x * 1.37 + Hh.z * .71, ca = Math.cos(ang), sa = Math.sin(ang), dx = wx - Hh.x, dz = wz - Hh.z, ax = (dx * ca + dz * sa) / 1.9, az2 = (-dx * sa + dz * ca) * 1.15, d = Math.hypot(ax, az2) * (1 + (vnoise(x / 18 + Hh.h, z / 18) - .5) * .5);
+      if (d < Hh.r) { const p = sstep(Hh.r, 0, d); const rg = 1 - Math.abs(2 * fbm(x / 26 + Hh.h, z / 26 + Hh.x, 3) - 1);
+        let q = Hh.h * (p * p * (3 - 2 * p)) * (.55 + .6 * rg) + Hh.h * .25 * Math.pow(p, 3) * vnoise(x / 9, z / 9);
+        q -= Math.pow(1 - Math.abs(2 * fbm(x / 11, z / 11 + Hh.x, 2) - 1), 5) * p * (1 - p) * Hh.h * .6; if (q > hl) hl = q; } }
   return h + (m + hl * (1 - flat)) * sstep(0, 22, land);
 }
 const HILLS = (() => { const r = mulberry(4242), out = [];
@@ -2687,7 +2688,7 @@ function drawViewmodel(dt) {
   VM.ads += ((IN.ads && gun && !CAMK.build ? 1 : 0) - VM.ads) * Math.min(1, dt * 14); VM.sx = clamp(VM.sx * Math.exp(-dt * 9) - IN.lx * .25, -.05, .05); VM.sy = clamp(VM.sy * Math.exp(-dt * 9) + IN.ly * .25, -.05, .05);
   const mv = e.onGround ? Math.min(1, e.speed / 6) * (1 - VM.ads * .85) : 0, bx = Math.sin(e.walk) * .022 * mv, by = -Math.abs(Math.cos(e.walk)) * .02 * mv;
   const sw = e.swing > 0 ? Math.sin((1 - e.swing / .3) * Math.PI) : 0, rl = 0, rp = e.reload > 0 ? 1 - e.reload / e.reloadMax : -1;
-  const ox = .2 * (1 - VM.ads) + bx + VM.sx * (1 - VM.ads * .8), oy = -.19 + (hasDot(it) ? .19 - .5 * dotYc() : .095) * VM.ads + by + VM.sy * (1 - VM.ads * .7) - rl * .09 - (e.use > 0 ? -.04 : 0), oz = .45 - e.recoil * .08;
+  const ox = .15 * (1 - VM.ads) + bx + VM.sx * (1 - VM.ads * .8), oy = -.205 + (hasDot(it) ? .19 - .5 * dotYc() : .095) * VM.ads + by + VM.sy * (1 - VM.ads * .7) - rl * .09 - (e.use > 0 ? -.04 : 0), oz = .45 - e.recoil * .08;
   const px = CAMP[0] + rx * ox + ux * oy + f[0] * oz, py = CAMP[1] + uy * oy + f[1] * oz, pz = CAMP[2] + rz * ox + uz * oy + f[2] * oz;
   xReset(); X[0] = -rx; X[1] = 0; X[2] = -rz; X[4] = ux; X[5] = uy; X[6] = uz; X[8] = f[0]; X[9] = f[1]; X[10] = f[2]; X[12] = px; X[13] = py; X[14] = pz;
   VM.mx = px + f[0] * .55 + ux * .05; VM.my = py + f[1] * .55 + uy * .05; VM.mz = pz + f[2] * .55 + uz * .05; VM.ok = true;
@@ -2836,7 +2837,7 @@ function updateCamera(dt) {
   { const a = Math.min(1, dt * 30), dp = RECO.kp * a, dy = RECO.ky * a; CAMK.pitch += dp; CAMK.yaw += dy; RECO.kp -= dp; RECO.ky -= dy; RECO.acc += dp; RECO.t += dt;
     if (Math.abs(IN.ly || 0) > .004) RECO.acc *= .4; if (!IN.fire && RECO.t > .09 && RECO.acc > 0) { const r = RECO.acc * Math.min(1, dt * 7); CAMK.pitch -= r * .62; RECO.acc -= r; } }
   const e = PLAYER, cp = Math.cos(CAMK.pitch), d = CAMK.d; d[0] = Math.sin(CAMK.yaw) * cp; d[1] = Math.sin(CAMK.pitch); d[2] = Math.cos(CAMK.yaw) * cp;
-  const it = curItem(e), gun = it && ITEM[it.id].type === 'gun', tFov = CAMK.scoped ? ((it && ITEM[it.id].zoom) || .2) : e.inBus ? 1.1 : e.dive ? 1.32 : IN.ads && gun && !CAMK.build && !e.bike ? (hasDot(it) ? .6 : .8) : e.bike ? 1.22 + Math.min(.15, Math.abs(e.bike.speed) * .005) : e.slideT > 0 ? 1.38 : e.tsprint ? 1.3 : 1.18;
+  const it = curItem(e), gun = it && ITEM[it.id].type === 'gun', tFov = CAMK.scoped ? ((it && ITEM[it.id].zoom) || .2) : e.inBus ? 1.1 : e.dive ? 1.32 : IN.ads && gun && !CAMK.build && !e.bike ? (hasDot(it) ? .6 : .8) : e.bike ? 1.22 + Math.min(.15, Math.abs(e.bike.speed) * .005) : e.slideT > 0 ? 1.46 : e.tsprint ? 1.38 : 1.28;
   CAMK.fov += (tFov - CAMK.fov) * Math.min(1, dt * 14); CAMK.dist = 0;
   if (e.bike && !e.inBus) { const b = e.bike, dist = b.boat ? 8.5 : 6.4, tx = e.x, ty = e.y + (b.boat ? 2.4 : 2.1), tz = e.z; let len = dist; ray(tx, ty, tz, -d[0], -d[1], -d[2], dist + .4, e, false); if (HIT.type && HIT.type !== 4) len = Math.max(1.2, HIT.t - .4);
     const k = Math.min(1, dt * 10), nx = tx - d[0] * len, ny = ty - d[1] * len, nz = tz - d[2] * len; if (!CAMK.vc) CAMK.vc = [nx, ny, nz]; CAMK.vc[0] += (nx - CAMK.vc[0]) * k; CAMK.vc[1] += (ny - CAMK.vc[1]) * k; CAMK.vc[2] += (nz - CAMK.vc[2]) * k;
