@@ -622,9 +622,16 @@ void main(){int id=gl_InstanceID;vec2 cell=vec2(float(id%${GN}),float(id/${GN}))
  vW=p;vS=uSM*vec4(p,1.);gl_Position=uVP*vec4(p,1.);}`;
 const FS_GRASS = GLSL_COMMON + `in vec3 vW,vC;in vec4 vS;out vec4 o;
 void main(){o=vec4(lit(vC,vec3(0.,1.,0.),vW,shadowAt(vS),0.),1.);}`;
+const CLOUD_STEPS = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform)) ? 10 : 18;
 const VS_SKY = `#version 300 es
 out vec2 vP;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2))*2.-1.;vP=p;gl_Position=vec4(p,.9999,1.);}`;
 const FS_SKY = GLSL_COMMON + `in vec2 vP;out vec4 o;uniform vec3 uF,uR,uU;
+float cDen(vec3 p){vec2 q=p.xz;if(p.y<0.||p.y>1.)return 0.;
+ float wm=cloudN(q*.045+vec2(7.,3.)+uTime*vec2(.0004,.0002));float ty=cloudN(q*.021+vec2(1.3,9.1));
+ vec2 w=q+uTime*vec2(.016,.007);float b=cloudN(w*.5+p.y*vec2(.21,.13))*.64+cloudN(w*1.35-p.y*vec2(.35,.19))*.36;
+ float cu=smoothstep(0.,.1,p.y)*(1.-smoothstep(.3,.62,p.y));float tw=smoothstep(0.,.08,p.y)*(1.-smoothstep(.8,1.,p.y));float stc=smoothstep(0.,.04,p.y)*(1.-smoothstep(.1,.2,p.y));
+ float tSt=smoothstep(.42,.22,ty),tTw=smoothstep(.6,.72,ty)*smoothstep(.55,.7,wm);float pr=mix(mix(cu,stc,tSt),tw,tTw);
+ float cov=mix(.62,.38,smoothstep(.3,.78,wm))-tSt*.07;float dn=(b-cov)*2.1-(1.-pr)*1.;return smoothstep(0.,1.,clamp(dn,0.,1.));}
 void main(){vec3 d=normalize(uF+uR*vP.x+uU*vP.y);float h=max(d.y,0.);
  vec3 zen=uZen;vec3 c=mix(uFog,zen,pow(h,.5));float nt=1.-smoothstep(.1,.4,uZen.b);
  if(nt>0.&&d.y>0.){vec2 sq=floor(d.xz/(d.y+.25)*160.);c+=nt*step(.992,hash(sq))*(.5+.5*hash(sq+3.));}
@@ -634,13 +641,16 @@ void main(){vec3 d=normalize(uF+uR*vP.x+uU*vP.y);float h=max(d.y,0.);
  if(d.y>0.){float fd=smoothstep(0.,.1,d.y);vec3 lc=clamp(uSkyA*1.1+uSunCol*.55,0.,1.2);
   vec2 q2=d.xz/(d.y+.55)*.9+uTime*vec2(.003,.001);float ci=smoothstep(.55,.85,cloudN(q2*vec2(1.,2.6)))*smoothstep(.3,.7,cloudN(q2*.27+5.));
   c=mix(c,mix(c,lc*1.05+uSunCol*pow(s,6.)*.4,.7),ci*.45*fd);
-  vec3 acc=vec3(0.);float T=1.;
-  for(int i=0;i<4;i++){float hh=.13+float(i)*.05;vec2 q=d.xz/(d.y+hh)*.17+uTime*vec2(.0011,.0006);float n=cloudN(q);float cov=.4+.16*cloudN(q*.19+vec2(3.1,1.7));
-   float dn=smoothstep(cov,cov+.22,n)*(1.-float(i)*.12);if(dn<.01)continue;float ns=cloudN(q+sz*.022);float lg=clamp(.5+(n-ns)*8.,0.,1.);
-   vec3 cc=mix(vec3(.50,.57,.70),vec3(1.04,1.01,.97),lg*(.7+.3*float(i)/3.))*lc;
-   cc=mix(cc,mix(vec3(.78,.34,.40),vec3(1.,.72,.42),lg)*(.75+.45*az),low*.78);
-   cc+=uSunCol*pow(s,10.)*(1.-dn)*.9;float al=dn*.58;acc+=T*al*cc;T*=1.-al;}
-  c=mix(c,c*T+acc,fd);}
+  // ---- volumetric clouds: raymarch a slab, 4 cloud types from a weather map, sun-lit edges
+  float h0=1.,h1=2.3;float dy=max(d.y,.035);float ta=h0/dy,tb=h1/dy;int NS=${CLOUD_STEPS};float ds=(tb-ta)/float(NS);
+  vec3 acc=vec3(0.);float T=1.;float jit=hash(gl_FragCoord.xy+vec2(fract(uTime*7.)*91.,0.))*ds;float ph=mix(.08,1.,pow(s,6.))*1.6+.25;
+  vec3 sunL=normalize(vec3(uSun.x,max(uSun.y,.05),uSun.z));
+  for(int i=0;i<${CLOUD_STEPS};i++){float t=ta+jit+float(i)*ds;vec3 p=vec3(d.x*t,(d.y*t-h0)/(h1-h0),d.z*t);float den=cDen(p);
+   if(den>.004){float l1=cDen(p+vec3(sunL.x,sunL.y/(h1-h0),sunL.z)*.18)+cDen(p+vec3(sunL.x,sunL.y/(h1-h0),sunL.z)*.45)*.7;
+    float tr=exp(-l1*3.2);float pw=1.-exp(-den*4.);vec3 amb=mix(vec3(.42,.48,.6)*uSkyA*1.6,uSkyA*1.25+vec3(.12),p.y);
+    vec3 lc=uSunCol*(tr*pw*1.6*ph)+amb;lc=mix(lc,lc*mix(vec3(1.,.5,.4),vec3(1.,.78,.5),tr),low*.85);
+    float a=1.-exp(-den*ds*9.);acc+=T*a*lc;T*=1.-a;if(T<.02)break;}}
+  float fh=smoothstep(.035,.14,d.y);c=mix(c,c*T+acc,fd*fh);}
  if(uStorm.w>0.){vec2 q=d.xz/(abs(d.y)+.25)*2.2;float n=fbm(q+uTime*vec2(.05,.03))+.5*fbm(q*3.-uTime*.08);
   vec3 pc=mix(vec3(.01,.03,.18),vec3(.12,.34,.92),smoothstep(.45,1.15,n));pc+=vec3(.5,.8,1.)*(1.-smoothstep(0.,.03,abs(fbm(q*2.+uTime*.2)-.5)))*.5;pc=mix(vec3(.06,.16,.5),pc,smoothstep(0.,.25,d.y+.05));
   c=mix(c,pc,uStorm.w*.42*smoothstep(-.1,.5,d.y));}
@@ -4483,7 +4493,7 @@ function spiDraw() {
   xPush(); M4.translate(X, -SPI.r + 7, H, -12);
   CYL.add(0, .6, 0, 6, 1.2, 6, stoneD); for (let k = 0; k < 6; k++) CYL.add(0, 1.2 + k * 1.6 + .8, 0, 4.2 - k * .3, 1.6, 4.2 - k * .3, k & 1 ? RED : WHT);
   CYL.add(0, 11.1, 0, 3.4, .3, 3.4, DARK); CYL.add(0, 12.2, 0, 2.2, 2, 2.2, [1, .95, .7], .55); CYL.add(0, 13.4, 0, 2.6, .35, 2.6, RED); PYR.add(0, 14.3, 0, 2.6, 1.6, 2.6, RED);
-  xPush(); M4.translate(X, 0, 12.2, 0); M4.rotY(X, t * 1.1); BOX.add(0, 0, 9, .5, .5, 18, [1, .95, .65], .16); BOX.add(0, 0, 9, 1.6, 1.6, 18, [1, .95, .7], .06); xPop(); xPop();
+  xPush(); M4.translate(X, 0, 12.2, 0); M4.rotY(X, t * 1.1); for (const sd of [1, -1]) for (let k = 0; k < 7; k++) { const z = sd * (1.4 + k * 3), w = .5 + k * .55, al = .2 * (1 - k / 7); GLS.add(0, 0, z, w, w * .75, 3, [1, .93, .62], al); GLS.add(0, 0, z, w * .35, w * .3, 3, [1, .97, .8], al * 1.4); } SPH.add(0, 0, 0, 1.1, 1.1, 1.1, [1, .95, .7], 3); xPop(); xPop();
   // --- pier / boardwalk to the bus with lamps + rope
   const PX = SPI.r - 4; BOX.add(PX + 4, H - .25, 0, 22, .3, 4.6, wood); for (let q = 0; q < 11; q++) BOX.add(PX - 6 + q * 2, H - .09, 0, .08, .02, 4.6, woodD);
   for (let q = 0; q < 6; q++) for (const sd of [-1, 1]) { BOX.add(PX - 6 + q * 4, H - 1.6, sd * 2.1, .35, 3, .35, woodD); BOX.add(PX - 6 + q * 4, H + .55, sd * 2.25, .18, 1.4, .18, woodD); }

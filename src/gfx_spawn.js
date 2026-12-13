@@ -37,7 +37,7 @@ function spiDraw() {
   xPush(); M4.translate(X, -SPI.r + 7, H, -12);
   CYL.add(0, .6, 0, 6, 1.2, 6, stoneD); for (let k = 0; k < 6; k++) CYL.add(0, 1.2 + k * 1.6 + .8, 0, 4.2 - k * .3, 1.6, 4.2 - k * .3, k & 1 ? RED : WHT);
   CYL.add(0, 11.1, 0, 3.4, .3, 3.4, DARK); CYL.add(0, 12.2, 0, 2.2, 2, 2.2, [1, .95, .7], .55); CYL.add(0, 13.4, 0, 2.6, .35, 2.6, RED); PYR.add(0, 14.3, 0, 2.6, 1.6, 2.6, RED);
-  xPush(); M4.translate(X, 0, 12.2, 0); M4.rotY(X, t * 1.1); BOX.add(0, 0, 9, .5, .5, 18, [1, .95, .65], .16); BOX.add(0, 0, 9, 1.6, 1.6, 18, [1, .95, .7], .06); xPop(); xPop();
+  xPush(); M4.translate(X, 0, 12.2, 0); M4.rotY(X, t * 1.1); for (const sd of [1, -1]) for (let k = 0; k < 7; k++) { const z = sd * (1.4 + k * 3), w = .5 + k * .55, al = .2 * (1 - k / 7); GLS.add(0, 0, z, w, w * .75, 3, [1, .93, .62], al); GLS.add(0, 0, z, w * .35, w * .3, 3, [1, .97, .8], al * 1.4); } SPH.add(0, 0, 0, 1.1, 1.1, 1.1, [1, .95, .7], 3); xPop(); xPop();
   // --- pier / boardwalk to the bus with lamps + rope
   const PX = SPI.r - 4; BOX.add(PX + 4, H - .25, 0, 22, .3, 4.6, wood); for (let q = 0; q < 11; q++) BOX.add(PX - 6 + q * 2, H - .09, 0, .08, .02, 4.6, woodD);
   for (let q = 0; q < 6; q++) for (const sd of [-1, 1]) { BOX.add(PX - 6 + q * 4, H - 1.6, sd * 2.1, .35, 3, .35, woodD); BOX.add(PX - 6 + q * 4, H + .55, sd * 2.25, .18, 1.4, .18, woodD); }
