@@ -2940,6 +2940,7 @@ let RUMT = 0, LAST = performance.now(), FT = 16, FACC = 0, FN = 0, QSTEP = 0, OR
 function frame(now) {
   requestAnimationFrame(frame); let dt = (now - LAST) / 1000; LAST = now; if (dt > .1) dt = .1; if (dt <= 0) return; FT += (dt * 1000 - FT) * .05; R.time += dt; SND_N = 0; ambTick(dt);
   pollInput(dt); MUS.want = GSTATE === 'play' ? (PLAYER && PLAYER.inBus ? 'bus' : null) : 'lobby'; musicTick();
+  if ((GSTATE === 'play' || GSTATE === 'explore') && PLAYER && typeof vehTick === 'function') { vehTick(dt); vehAudio(dt); } else if (typeof vehAudio === 'function' && ENGV.me) { ENGV.me.out.gain.value = 0; ENGV.me.ng.gain.value = 0; ENGV.me.wg.gain.value = 0; ENGV.oth.out.gain.value = 0; ENGV.oth.ng.gain.value = 0; ENGV.oth.wg.gain.value = 0; }
   if (GSTATE === 'play' && MODE === 'test') testTick(dt);
   else if (GSTATE === 'play') {
     MATCH_T += dt; updateBus(dt); TOD += dt / 720; updatePlayer(dt);
@@ -2949,7 +2950,7 @@ function frame(now) {
     CHUM -= dt; if (CHUM <= 0 && PLAYER.alive) { CHUM = 2.4; let bc = null, bd = 9; for (const c of CHESTS_L) { if (c.open) continue; const d = Math.hypot(c.x - PLAYER.x, c.z - PLAYER.z); if (d < bd && Math.abs(c.y - PLAYER.y) < 6) { bd = d; bc = c; } }  }
     for (const s of STEAM) if (Math.abs(s[0] - R.cam[0]) < 90 && Math.abs(s[2] - R.cam[2]) < 90 && rnd() < dt * 9) spawnP(s[0] + rr(-1.5, 1.5) * (s[3] ? .2 : 1), s[1], s[2] + rr(-1.5, 1.5) * (s[3] ? .2 : 1), rr(-.2, .2), rr(.6, 1.3), rr(-.2, .2), rr(2, 3.5), .5, .8, s[3] ? .35 : 1, s[3] ? .35 : 1, s[3] ? .36 : 1, s[3] ? .5 : .28, 0, 0);
     if (PLAYER.bike) { RUMT = (RUMT || 0) - dt; if (RUMT <= 0) { RUMT = .1; rumble(130, 0, Math.min(.45, .08 + Math.abs(PLAYER.bike.speed) * .014)); } }
-    if (typeof vehTick === 'function') { vehTick(dt); vehAudio(dt); } else if (ENGINE) { const b = PLAYER.bike; ENGINE.g.gain.value = b ? .06 + Math.min(.08, Math.abs(b.speed) * .004) : 0; if (b) ENGINE.o.frequency.value = (b.boat ? 38 + Math.abs(b.speed) * 3.2 : 52 + (Math.abs(b.speed) % 11) * 9 + Math.abs(b.speed) * 3) * (1 + Math.sin(R.time * 31) * .03); }
+    if (typeof vehTick !== 'function' && ENGINE) { const b = PLAYER.bike; ENGINE.g.gain.value = b ? .06 + Math.min(.08, Math.abs(b.speed) * .004) : 0; if (b) ENGINE.o.frequency.value = (b.boat ? 38 + Math.abs(b.speed) * 3.2 : 52 + (Math.abs(b.speed) % 11) * 9 + Math.abs(b.speed) * 3) * (1 + Math.sin(R.time * 31) * .03); }
     updateCamera(dt); specCam(dt);
     // auto quality
     if (QMODE === 0 && MATCH_T > 4) { FACC += dt; FN++; if (FN >= 90) { const avg = FACC / FN * 1000; FACC = 0; FN = 0; if (avg > 25 && QSTEP < 4) { QSTEP++; if (QSTEP === 1) Q.scale *= .8; else if (QSTEP === 2) { Q.shadows = false; } else if (QSTEP === 3) { Q.lod = 70; Q.scale *= .8; } else Q.grass = false; } } }
