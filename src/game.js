@@ -843,8 +843,8 @@ function rawHeight(x, z, out) {
   let inside = K * Math.log(s + 1e-9) + (fbm(cwx / 60 + 9, cwz / 60 + 4, 3) - 0.5) * 34 + (fbm(cwx / 21 + 3, cwz / 21, 3) - .5) * 19 + (fbm(x / 9 + 5, z / 9 + 2, 3) - .5) * 9 + (vnoise(x / 4, z / 4) - .5) * 2.2;
   let lakeIn = false; for (const l of LAKES) if (Math.hypot(x - l[0], z - l[1]) < l[2] + 22) lakeIn = true; if (lakeIn && inside < 30) inside = 30;
   let wat = 1e9; for (const l of LAKES) wat = Math.min(wat, Math.hypot(x - l[0], z - l[1]) - l[2] + ((vnoise(x / 22, z / 22) - .5) * 13 + (vnoise(x / 8 + 3, z / 8) - .5) * 4.5 + (vnoise(x / 3.5, z / 3.5) - .5) * 1.4) * Math.min(1, l[2] / 30));
-  { const rwx = x + (vnoise(x / 26 + 4, z / 26) - .5) * 9, rwz = z + (vnoise(x / 26, z / 26 + 8) - .5) * 9; for (let i = 0; i < RIVERS.length; i++) { const d = riverDist(rwx, rwz, i), tp = i === 1 ? 1 - .4 * sstep(.55, 1, PDT) : 1; wat = Math.min(wat, d - ((i === 2 ? 9 : 5.5) + vnoise(x / 14, z / 14) * 4 + (vnoise(x / 5, z / 5) - .5) * 1.6 + sstep(.6, .8, vnoise(x / 40 + 2, z / 40)) * 3) * tp); } }
-  { const sp = Math.hypot(x - 494, z - 355) - (10 + (vnoise(x / 6, z / 6) - .5) * 4); wat = Math.min(wat, sp); }
+  { const rwx = x + (vnoise(x / 26 + 4, z / 26) - .5) * 9, rwz = z + (vnoise(x / 26, z / 26 + 8) - .5) * 9; for (let i = 0; i < RIVERS.length; i++) { const d = riverDist(rwx, rwz, i), tp = i === 1 ? 1 - .82 * sstep(.5, 1, PDT) : 1; wat = Math.min(wat, d - ((i === 2 ? 9 : 5.5) + vnoise(x / 14, z / 14) * 4 + (vnoise(x / 5, z / 5) - .5) * 1.6 + sstep(.6, .8, vnoise(x / 40 + 2, z / 40)) * 3) * tp); } }
+  { const ax = 284, az = 424, bx = 310, bz = 440, dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))), cd = Math.hypot(x - ax - dx * t, z - az - dz * t) - (6.5 + (vnoise(x / 9, z / 9) - .5) * 2.5); wat = Math.min(wat, cd); }
   { const di = Math.hypot(x - 236, z - 404) - (13 + (vnoise(x / 7, z / 7) - .5) * 6); wat = Math.max(wat, -di * .6); }
   const land = Math.min(inside, wat);
   if (out) out.sea = inside;
