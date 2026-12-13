@@ -278,10 +278,10 @@ void main(){vec2 p=vW.xz;float hg=(hAt(p)*2.+hAt(p+vec2(2.,0.))+hAt(p-vec2(2.,0.
  g+=(rip(p*1.4+uTime*vec2(.32,.18))+rip(p*2.3-uTime*vec2(.2,.34)))*.05*nf+rip(p*.55+uTime*vec2(.12,.2))*.09*(1.-sea)*(1.-smoothstep(.1,.5,FW));
  float rfo=0.;for(int i=0;i<10;i++){vec3 r=uRip[i];float age=uTime-r.z;if(r.z>0.&&age>0.&&age<4.){vec2 dv=p-r.xy;float d=length(dv);float rad=.4+age*2.4;if(d<rad+2.5){float band=exp(-pow((d-rad)*1.5,2.));float inner=exp(-pow((d-rad*.55)*1.8,2.))*.5;float e2=exp(-age*.9);
    g+=dv/max(d,.05)*(cos((d-rad)*5.)*band+cos((d-rad*.55)*6.)*inner)*e2*1.4;rfo+=(band*.55+inner*.3)*exp(-age*1.3);}}}
- vec3 n=normalize(vec3(-g.x,1.,-g.y));vec3 v=normalize(uCam-vW);
+ vec3 n=normalize(vec3(-g.x*step(uCam.y,400.),1.,-g.y*step(uCam.y,400.)));vec3 v=normalize(uCam-vW);
  float ndv=max(dot(n,v),0.);float fr=.02+.98*pow(1.-ndv,5.);
  vec3 rf=reflect(-v,n);rf.y=max(rf.y,.02);
- vec3 sky=mix(uFog,uZen,pow(rf.y,.5));vec2 cq=rf.xz/(rf.y+.14)*.3+uTime*vec2(.0016,.0008);float cl=smoothstep(.5,.74,cloudN(cq));
+ vec3 sky=mix(uFog,uZen,pow(rf.y,.5));vec2 cq=rf.xz/(rf.y+.14)*.3+uTime*vec2(.0016,.0008);float cl=smoothstep(.5,.74,cloudN(cq))*step(uCam.y,400.);
  sky=mix(sky,vec3(.9,.93,.98)*clamp(uSkyA*1.1+uSunCol*.45,0.,1.),cl*.22*smoothstep(.0,.3,rf.y));
  vec3 shal=vec3(.08,.74,.70),mid=vec3(.03,.42,.56),deep=vec3(.01,.13,.32);
  vec3 body=mix(shal,mid,smoothstep(0.,2.5,depth));body=mix(body,deep,smoothstep(2.5,12.,depth));
@@ -291,7 +291,7 @@ void main(){vec2 p=vW.xz;float hg=(hAt(p)*2.+hAt(p+vec2(2.,0.))+hAt(p-vec2(2.,0.
  float sd=max(dot(rf,uSun),0.);c+=uSunCol*(pow(sd,1100.)*7.*mix(.4,1.,sea)+pow(sd,80.)*.3*mix(.3,1.,sea))*step(0.,uSun.y)*(1.-smoothstep(150.,450.,uCam.y));
  vec2 cp=p*1.7+g*2.;float ca=abs(vnoise(cp+uTime*.5)-vnoise(cp*1.3-uTime*.42+3.));ca=pow(1.-smoothstep(0.,.16,ca),3.);c+=vec3(.30,.42,.34)*ca*(1.-smoothstep(.1,2.6,depth))*nf*max(uSun.y,0.)*(1.-fr);
  float fn=fbm(p*.8+vec2(uTime*.12,-uTime*.08));float lap=.5+.5*sin(depth*3.2-uTime*1.5+fn*7.);
- float fo=smoothstep(.9,0.,depth)*smoothstep(.4,.8,fn*.55+lap*.55)+smoothstep(.62,.95,hgt*1.3+fn*.5-.2)*sea*.45;
+ float fo=smoothstep(.9,0.,depth)*smoothstep(.4,.8,fn*.55+lap*.55)+smoothstep(.62,.95,hgt*1.3+fn*.5-.2)*sea*.45*step(uCam.y,400.);
  float edge=smoothstep(.22,0.,depth)*(.6+.4*sin(uTime*1.8+fn*9.));fo+=edge*.8+rfo*(.6+.6*fn);
  fo=clamp(fo,0.,1.)*mix(1.,.45,smoothstep(80.,320.,dd));c=mix(c,vec3(.96)*clamp(uSkyA+uSunCol*.6,0.,1.),fo*.85);
  float a=mix(.5,.97,smoothstep(0.,2.4,depth));a=max(a,max(fo,fr*.9));
