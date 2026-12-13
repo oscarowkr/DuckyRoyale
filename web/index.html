@@ -2623,7 +2623,7 @@ function botThink(b) {
 function PLAYER_NEAR(b, r) { return PLAYER && PLAYER.alive && Math.abs(PLAYER.x - b.x) < r && Math.abs(PLAYER.z - b.z) < r; }
 function botMount(b) {
   if (b.bike || (b.mountCd || 0) > 0 || !b.goal || b.goalK === 'v') return; const gd = Math.hypot(b.goal.x - b.x, b.goal.z - b.z); if (gd < 90) return;
-  let best = null, bd = 32; for (const v of BIKES_L) { if (v.rider || v.claim && v.claim !== b && v.claim.alive && (v.claim.bike === v || v.claim.goal && v.claim.goal.veh === v)) continue; const d = Math.hypot(v.x - b.x, v.z - b.z); if (d > bd || Math.abs(v.y - b.y) > 4) continue;
+  let best = null, bd = 32; for (const v of BIKES_L) { if (v.rider || v.sunk || v.fl || v.claim && v.claim !== b && v.claim.alive && (v.claim.bike === v || v.claim.goal && v.claim.goal.veh === v)) continue; const d = Math.hypot(v.x - b.x, v.z - b.z); if (d > bd || Math.abs(v.y - b.y) > 4) continue;
     if (v.boat) { const mx = (v.x + b.goal.x) / 2, mz = (v.z + b.goal.z) / 2; if (getH(mx, mz) > -.3 || getH(v.x, v.z) > -.3) continue; } best = v; bd = d; }
   if (best) { best.claim = b; b.after = b.goal; b.afterK = b.goalK; b.goal = { x: best.x, z: best.z, veh: best }; b.goalK = 'v'; b.goalT = 14; }
 }
@@ -2697,6 +2697,8 @@ function updateBike(b, dt, thr, steer, brake) {
   else { b.lean *= .98; b.yaw -= steer * .6 * dt; b.tpitch = clamp(b.vy * .03, -.5, .5); }
   b.pitchV = (b.pitchV || 0) + ((b.tpitch || 0) - (b.pitchV || 0)) * Math.min(1, dt * 8);
   b.vx = Math.sin(b.yaw) * b.speed; b.vz = Math.cos(b.yaw) * b.speed; const ox = b.x, oz = b.z; moveEnt(b, dt, .7, 1.2);
+  { const gW = floorAt(b.x, b.z, b.y + .5); if (gW < -.55 && !b.sunk) { const fy = -.5 + Math.sin(R.time * 2.3 + b.x) * .06; if (b.y < fy + .35) { b.y = fy; b.vy = 0; b.onGround = true; b.fl = 1; b.fT = (b.fT || 0) + dt; b.speed = clamp(b.speed, -2.5, 4.5); b.lean = Math.sin(R.time * 1.7 + b.z) * .07; b.tpitch = Math.sin(R.time * 1.3) * .04; if (rnd() < dt * 9) splash(b.x + rr(-.7, .7), b.z + rr(-.7, .7), .3);
+      if (b.rider === PLAYER) { const n = Math.ceil(7 - b.fT); if (n !== b.fN && n > 0) { b.fN = n; UI.banner('BIKE SINKING IN ' + n + ' — DRIVE OUT!', 1.05); sfx('click', .4); } } if (b.fT >= 7 && typeof vehSink === 'function') vehSink(b); } } else if (!b.sunk) { b.fl = 0; b.fT = 0; b.fN = 0; } }
   if (b.blocked) { const lost = Math.abs(b.speed); if (lost > 12 && b.rider) hurt(b.rider, (lost - 12) * 1.5, null, false); b.speed *= -.25; if (lost > 4 && R.time - (b.tickT || -9) > .6) { b.tickT = R.time; sfx3(lost > 9 ? 'crash' : 'tick', b.x, b.z, .4); for (let i = 0; i < 5; i++) spawnP(b.x + Math.sin(b.yaw), b.y + .5, b.z + Math.cos(b.yaw), rr(-3, 3), rr(1, 4), rr(-3, 3), .4, .1, 0, 1, .8, .3, 1, 1, 9); } if (b.rider && b.rider.bot) { b.bumps = (b.bumps || 0) + 1; } }
   b.susp = (b.susp || 0) * Math.exp(-dt * 9); if (b.onGround && !b.wasG) { b.susp = Math.min(.16, Math.abs(b.vy0 || 0) * .02); if (Math.abs(b.vy0 || 0) > 4) sfx3('land', b.x, b.z, .5); } b.vy0 = b.vy;
   if (thr > 0 && b.rider && rnd() < dt * 14) spawnP(b.x - Math.sin(b.yaw) * .95 - Math.cos(b.yaw) * .17, b.y + .46, b.z - Math.cos(b.yaw) * .95 + Math.sin(b.yaw) * .17, -b.vx * .05 + rr(-.3, .3), rr(.2, .6), -b.vz * .05 + rr(-.3, .3), .5, .14, .7, .5, .5, .52, .35, 0, 0);
@@ -2705,7 +2707,7 @@ function updateBike(b, dt, thr, steer, brake) {
   if (b.onGround && Math.abs(b.speed) > 6 && !onRoad && rnd() < .5) spawnP(b.x - Math.sin(b.yaw) * .8, b.y + .15, b.z - Math.cos(b.yaw) * .8, rr(-1, 1), rr(.5, 1.5), rr(-1, 1), .7, .4, 1.2, .72, .6, .45, .45, 0, 0);
   if (wet && Math.abs(b.speed) > 2 && rnd() < .5) splash(b.x, b.z, .5);
   if (Math.abs(b.speed) > 9) for (const e of ENTS) if (e.alive && e !== b.rider && Math.abs(e.x - b.x) < 1.1 && Math.abs(e.z - b.z) < 1.1 && Math.abs(e.y - b.y) < 1.5) { hurt(e, 45, b.rider, false); e.vy = 6; b.speed *= .6; }
-  if (b.rider) { const r = b.rider; r.x = b.x; r.y = b.y; r.z = b.z; r.vx = b.vx; r.vz = b.vz; r.vy = 0; r.onGround = b.onGround; if (g0 < -1.1 && b.y < -.5) { r.bike = null; b.rider = null; b.speed = 0; if (r === PLAYER) UI.banner('BIKE FLOODED', 1.5); } }
+  if (b.rider) { const r = b.rider; r.x = b.x; r.y = b.y; r.z = b.z; r.vx = b.vx; r.vz = b.vz; r.vy = 0; r.onGround = b.onGround; }
 }
 
 function updateBoat(b, dt, thr, steer, brake) {
@@ -3074,7 +3076,7 @@ function emitDynamics(dt) {
     if (!R.test && !e.bike && e.y < .4 && Math.abs(e.x - cx) < 70 && Math.abs(e.z - cz) < 70) { const inW = getH(e.x, e.z) < -.08; if (inW && !e.wasW && (e.vy0w || 0) < -4) splash(e.x, e.z, 1); e.wasW = inW; e.vy0w = e.vy;
       if (inW && e.speed > .8 && R.time - (e.ripT || 0) > (e.swim ? .55 : .4)) { e.ripT = R.time; addRipple(e.x, e.z); if (e.swim) { for (let i = 0; i < 4; i++) spawnP(e.x + rr(-.4, .4), .08, e.z + rr(-.4, .4), rr(-1, 1), rr(.8, 2), rr(-1, 1), .5, .16, .5, .92, .97, 1, .6, 0, 9); if (e === PLAYER) sfx('stepw', .22); else sfx3('stepw', e.x, e.z, .4); } } }
     if (e === PLAYER && GSTATE === 'play' && !e.bike && !e.pose) continue; const d = Math.hypot(e.x - cx, e.z - cz); if (d > 300 || !sphereVisible(e.x, e.y + 1.5, e.z, 3.6)) continue; drawChar(e, d > 85); }
-  for (const b of BIKES_L) { const d = Math.hypot(b.x - cx, b.z - cz); if (d > 260 || !sphereVisible(b.x, b.y + .8, b.z, 2)) continue; xReset(); M4.translate(X, b.x, b.boat && !b.rider && getH(b.x, b.z) < -.3 ? Math.sin(R.time * 2.1 + b.x * .2) * .07 : b.y, b.z); M4.rotY(X, b.yaw); M4.rotX(X, -(b.pitchV || 0)); M4.rotZ(X, b.lean || 0); if (!b.boat) M4.translate(X, 0, -(b.susp || 0), 0); drawModel(b.boat ? BOAT_M : BIKE_M);
+  for (const b of BIKES_L) { const d = Math.hypot(b.x - cx, b.z - cz); if (d > 260 || !sphereVisible(b.x, b.y + .8, b.z, 2)) continue; xReset(); M4.translate(X, b.x, b.boat && !b.rider && getH(b.x, b.z) < -.3 ? Math.sin(R.time * 2.1 + b.x * .2) * .07 : b.y, b.z); M4.rotY(X, b.yaw); M4.rotX(X, -(b.pitchV || 0)); M4.rotZ(X, b.lean || 0); if (!b.boat) M4.translate(X, 0, -(b.susp || 0), 0); if (typeof VEHX === 'function') { VEHX(b, d); continue; } drawModel(b.boat ? BOAT_M : BIKE_M);
     if (b.boat && Math.abs(b.speed) > 3 && R.time - (b.ripT || 0) > .3 && getH(b.x, b.z) < -.3) { b.ripT = R.time; addRipple(b.x - Math.sin(b.yaw) * 2.5, b.z - Math.cos(b.yaw) * 2.5); }
     if (d < 90) { if (!b.boat) { for (const wz of [.74, -.74]) { xPush(); M4.translate(X, 0, .37 + (b.susp || 0), wz); M4.rotX(X, b.wheel || 0); for (let k = 0; k < 3; k++) { BOX.add(0, 0, 0, .215, .62, .035, LT); M4.rotX(X, 1.047); } BOX.add(0, .33, 0, .22, .06, .12, [.85, .15, .12]); xPop(); }
         SPH.add(0, .96, .7, .13, .13, .06, [1, .96, .7], 2.2); BOX.add(0, .8, -.96, .12, .06, .03, [1, .15, .1], b.rider ? 2 : 1); for (const sd of [-1, 1]) { BOX.add(sd * .36, 1.1, .46, .14, .07, .07, DARK); BOX.add(sd * .15, .3, -.1, .06, .06, .3, DK); } BOX.add(0, 1.2, .52, .3, .16, .03, [.5, .8, .95]); xPush(); M4.translate(X, -.17, .46, -.86); M4.rotX(X, HPI); CYL.add(0, 0, 0, .12, .24, .12, DK); xPop(); }
@@ -3287,7 +3289,7 @@ function updatePlayer(dt) {
   if (ACT.build && !e.bike && !e.glide) { CAMK.build = !CAMK.build; e.use = 0; sfx('click', .3); }
   // interaction target
   CAMK.tgt = null; if (OPT.duos && !e.down) for (const m of mates(e)) if (m.alive && m.down && Math.hypot(m.x - e.x, m.z - e.z) < 2.4 && Math.abs(m.y - e.y) < 1.6) CAMK.tgt = { k: 'rev', r: m };
-  if (!CAMK.tgt && !e.glide && !e.bike && !e.down) { let bd = 2.9; for (const b of BIKES_L) { const d = Math.hypot(b.x - e.x, b.z - e.z); if (!b.rider && d < bd + (b.boat ? 1 : 0) && Math.abs(b.y - e.y) < 2) { bd = d; CAMK.tgt = { k: 'bike', r: b }; } }
+  if (!CAMK.tgt && !e.glide && !e.bike && !e.down) { let bd = 2.9; for (const b of BIKES_L) { const d = Math.hypot(b.x - e.x, b.z - e.z); if (!b.rider && !b.sunk && d < bd + (b.boat ? 1 : 0) && Math.abs(b.y - e.y) < 2) { bd = d; CAMK.tgt = { k: 'bike', r: b }; } }
     if (!CAMK.tgt) { bd = 2.6; for (const c of CHESTS_L) { if (c.open) continue; const d = Math.hypot(c.x - e.x, c.z - e.z); if (d < bd && Math.abs(c.y - e.y) < 2) { bd = d; CAMK.tgt = { k: 'chest', r: c }; } } }
     let id = 2.3; for (let i = ITEMS.length - 1; i >= 0; i--) { const it = ITEMS[i], dx = it.x - e.x, dz = it.z - e.z; if (Math.abs(dx) > 2.4 || Math.abs(dz) > 2.4 || Math.abs(it.y - e.y) > 2.2) continue; const d = Math.hypot(dx, dz);
       if (it.id === 'ammo' || it.id === 'mats') { if (d < 1.5 && !(it.np > R.time)) { giveItem(e, it); UI.gain('+' + it.count + ' ' + it.kind); sfx('pick', .25); ITEMS.splice(i, 1); } continue; } if (d < id && (!CAMK.tgt || CAMK.tgt.k === 'item')) { id = d; CAMK.tgt = { k: 'item', r: it }; } } }
@@ -3329,10 +3331,10 @@ function updateCamera(dt) {
   { const a = Math.min(1, dt * 30), dp = RECO.kp * a, dy = RECO.ky * a; CAMK.pitch += dp; CAMK.yaw += dy; RECO.kp -= dp; RECO.ky -= dy; RECO.acc += dp; RECO.t += dt;
     if (Math.abs(IN.ly || 0) > .004) RECO.acc *= .4; if (!IN.fire && RECO.t > .09 && RECO.acc > 0) { const r = RECO.acc * Math.min(1, dt * 7); CAMK.pitch -= r * .62; RECO.acc -= r; } }
   const e = PLAYER, cp = Math.cos(CAMK.pitch), d = CAMK.d; d[0] = Math.sin(CAMK.yaw) * cp; d[1] = Math.sin(CAMK.pitch); d[2] = Math.cos(CAMK.yaw) * cp;
-  const it = curItem(e), gun = it && ITEM[it.id].type === 'gun', tFov = CAMK.scoped ? ((it && ITEM[it.id].zoom) || .2) : e.inBus ? 1.1 : e.dive ? 1.32 : IN.ads && gun && !CAMK.build && !e.bike ? (hasDot(it) ? .6 : .8) : e.bike ? 1.22 + Math.min(.15, Math.abs(e.bike.speed) * .005) : e.slideT > 0 ? 1.24 : e.tsprint ? 1.17 : 1.09;
+  const it = curItem(e), gun = it && ITEM[it.id].type === 'gun', tFov = CAMK.scoped ? ((it && ITEM[it.id].zoom) || .2) : e.inBus ? 1.1 : e.dive ? 1.32 : IN.ads && gun && !CAMK.build && !e.bike ? (hasDot(it) ? .6 : .8) : e.bike ? 1.12 + Math.min(.2, Math.abs(e.bike.speed) * .0075) : e.slideT > 0 ? 1.24 : e.tsprint ? 1.17 : 1.09;
   CAMK.fov += (tFov - CAMK.fov) * Math.min(1, dt * 14); CAMK.dist = 0;
-  if (e.bike && !e.inBus) { const b = e.bike, dist = b.boat ? 8.5 : 6.4, tx = e.x, ty = e.y + (b.boat ? 2.4 : 2.1), tz = e.z; let len = dist; ray(tx, ty, tz, -d[0], -d[1], -d[2], dist + .4, e, false); if (HIT.type && HIT.type !== 4) len = Math.max(1.2, HIT.t - .4);
-    const k = Math.min(1, dt * 10), nx = tx - d[0] * len, ny = ty - d[1] * len, nz = tz - d[2] * len; if (!CAMK.vc) CAMK.vc = [nx, ny, nz]; CAMK.vc[0] += (nx - CAMK.vc[0]) * k; CAMK.vc[1] += (ny - CAMK.vc[1]) * k; CAMK.vc[2] += (nz - CAMK.vc[2]) * k;
+  if (e.bike && !e.inBus) { const b = e.bike, spd = Math.abs(b.speed || 0), dist = (b.boat ? 7.2 : 4.6) + Math.min(b.boat ? 2.2 : 1.8, spd * (b.boat ? .055 : .07)), tx = e.x + (b.vx || 0) * .04, ty = e.y + (b.boat ? 2.0 : 1.62), tz = e.z + (b.vz || 0) * .04; let len = dist; ray(tx, ty, tz, -d[0], -d[1], -d[2], dist + .4, e, false); if (HIT.type && HIT.type !== 4) len = Math.max(1.2, HIT.t - .4);
+    const k = Math.min(1, dt * 16), nx = tx - d[0] * len, ny = ty - d[1] * len, nz = tz - d[2] * len; if (!CAMK.vc) CAMK.vc = [nx, ny, nz]; CAMK.vc[0] += (nx - CAMK.vc[0]) * k; CAMK.vc[1] += (ny - CAMK.vc[1]) * k; CAMK.vc[2] += (nz - CAMK.vc[2]) * k;
     CAMP[0] = CAMK.vc[0]; CAMP[1] = Math.max(CAMK.vc[1], Math.max(getH(CAMK.vc[0], CAMK.vc[2]), 0) + .5); CAMP[2] = CAMK.vc[2]; }
   else if (e.pose && !e.inBus) { const tx = e.x, ty = e.y + 1.35, tz = e.z; let len = 3.6; ray(tx, ty, tz, -d[0], -d[1], -d[2], len + .4, e, false); if (HIT.type && HIT.type !== 4) len = Math.max(1, HIT.t - .3); CAMK.vc = null; CAMP[0] = tx - d[0] * len; CAMP[1] = Math.max(ty - d[1] * len, Math.max(getH(tx - d[0] * len, tz - d[2] * len), 0) + .4); CAMP[2] = tz - d[2] * len; }
   else if (e.inBus) { CAMK.vc = null; CAMP[0] = BUS.x - d[0] * 28; CAMP[1] = BUS.y + 5 - d[1] * 28; CAMP[2] = BUS.z - d[2] * 28; }
@@ -3383,7 +3385,7 @@ function frame(now) {
     CHUM -= dt; if (CHUM <= 0 && PLAYER.alive) { CHUM = 2.4; let bc = null, bd = 9; for (const c of CHESTS_L) { if (c.open) continue; const d = Math.hypot(c.x - PLAYER.x, c.z - PLAYER.z); if (d < bd && Math.abs(c.y - PLAYER.y) < 6) { bd = d; bc = c; } }  }
     for (const s of STEAM) if (Math.abs(s[0] - R.cam[0]) < 90 && Math.abs(s[2] - R.cam[2]) < 90 && rnd() < dt * 9) spawnP(s[0] + rr(-1.5, 1.5) * (s[3] ? .2 : 1), s[1], s[2] + rr(-1.5, 1.5) * (s[3] ? .2 : 1), rr(-.2, .2), rr(.6, 1.3), rr(-.2, .2), rr(2, 3.5), .5, .8, s[3] ? .35 : 1, s[3] ? .35 : 1, s[3] ? .36 : 1, s[3] ? .5 : .28, 0, 0);
     if (PLAYER.bike) { RUMT = (RUMT || 0) - dt; if (RUMT <= 0) { RUMT = .1; rumble(130, 0, Math.min(.45, .08 + Math.abs(PLAYER.bike.speed) * .014)); } }
-    if (ENGINE) { const b = PLAYER.bike; ENGINE.g.gain.value = b ? .06 + Math.min(.08, Math.abs(b.speed) * .004) : 0; if (b) ENGINE.o.frequency.value = (b.boat ? 38 + Math.abs(b.speed) * 3.2 : 52 + (Math.abs(b.speed) % 11) * 9 + Math.abs(b.speed) * 3) * (1 + Math.sin(R.time * 31) * .03); }
+    if (typeof vehTick === 'function') { vehTick(dt); vehAudio(dt); } else if (ENGINE) { const b = PLAYER.bike; ENGINE.g.gain.value = b ? .06 + Math.min(.08, Math.abs(b.speed) * .004) : 0; if (b) ENGINE.o.frequency.value = (b.boat ? 38 + Math.abs(b.speed) * 3.2 : 52 + (Math.abs(b.speed) % 11) * 9 + Math.abs(b.speed) * 3) * (1 + Math.sin(R.time * 31) * .03); }
     updateCamera(dt); specCam(dt);
     // auto quality
     if (QMODE === 0 && MATCH_T > 4) { FACC += dt; FN++; if (FN >= 90) { const avg = FACC / FN * 1000; FACC = 0; FN = 0; if (avg > 25 && QSTEP < 4) { QSTEP++; if (QSTEP === 1) Q.scale *= .8; else if (QSTEP === 2) { Q.shadows = false; } else if (QSTEP === 3) { Q.lod = 70; Q.scale *= .8; } else Q.grass = false; } } }
@@ -4490,6 +4492,96 @@ var BODY = { roll: 0, lens: 0, dip: 0, vy0: 0, ph: 0 };
     const tr = (sw * .016 * mv + clamp(-(IN.mx || 0), -1, 1) * .024 + (e.slideT > 0 ? .06 : 0) + Math.sin(R.time * .9) * .003) * calm;
     BODY.roll += (tr - BODY.roll) * Math.min(1, dt * 9); }; }
 
+// ===== BETA fauna v2: realistic-proportioned animals built from ellipsoids, jointed limbs =====
+var FA = { eye: [.03, .025, .02], nose: [.08, .06, .06], pink: [.92, .62, .62], hoof: [.16, .13, .11], antler: [.84, .78, .64] };
+function faLeg(x, y, z, l1, l2, r, sw, bend, col, low, hoof) { // hip at (x,y,z), swings about X
+  xPush(); M4.translate(X, x, y, z); M4.rotX(X, sw); CYL.add(0, -l1 / 2, 0, r * 2, l1, r * 2, col); M4.translate(X, 0, -l1, 0); SPH.add(0, 0, 0, r * 1.7, r * 1.7, r * 1.7, col); M4.rotX(X, bend); CYL.add(0, -l2 / 2, 0, r * 1.3, l2, r * 1.3, low || col); if (hoof) CYL.add(0, -l2, .01, r * 1.5, r * 1.4, r * 1.7, hoof); xPop(); }
+function faQuad(c, P) { // deer / fox
+  const mv = c.mv > 0, run = c.mv > 3, f = c.ph * (run ? 13 : 7), A = mv ? (run ? .75 : .42) : 0, s = Math.sin(f), co = Math.cos(f);
+  const gy = P.legH, bob = mv ? Math.abs(s) * (run ? .08 : .025) * P.sc : 0, look = c.idle ? Math.sin(c.ph * .9) * .5 : 0, graze = c.idle && Math.sin(c.ph * .35) > .55;
+  xPush(); M4.translate(X, 0, bob, 0); if (run) M4.rotX(X, co * .06);
+  const by = gy + P.bodyH * .45, L = P.bodyL;
+  SPH.add(0, by, 0, P.bodyW, P.bodyH, L, P.c); SPH.add(0, by - P.bodyH * .14, 0, P.bodyW * .82, P.bodyH * .72, L * .82, P.belly);
+  SPH.add(0, by + .02 * P.sc, -L * .34, P.bodyW * 1.04, P.bodyH * 1.04, L * .44, P.c); SPH.add(0, by + .02 * P.sc, L * .36, P.bodyW * .96, P.bodyH * 1.06, L * .42, P.c);
+  if (P.bib) SPH.add(0, by - P.bodyH * .1, L * .48, P.bodyW * .6, P.bodyH * .7, L * .2, P.bib);
+  // legs
+  for (const sd of [-1, 1]) { faLeg(sd * P.bodyW * .32, by - P.bodyH * .1, L * .36, gy * .52, gy * .56, P.legR, s * A * sd, mv ? Math.max(0, -s * sd) * .6 : .05, P.c, P.low, P.hoof); faLeg(sd * P.bodyW * .32, by - P.bodyH * .05, -L * .36, gy * .55, gy * .55, P.legR * 1.1, -s * A * sd, mv ? -Math.max(0, s * sd) * .5 - .25 : -.3, P.c, P.low, P.hoof);
+    SPH.add(sd * P.bodyW * .3, by - P.bodyH * .05, -L * .3, P.bodyW * .45, P.bodyH * .8, L * .34, P.c); }
+  // tail
+  xPush(); M4.translate(X, 0, by + P.bodyH * .25, -L * .52); M4.rotX(X, P.tailA + (mv ? s * .15 : Math.sin(c.ph * 3) * .1));
+  if (P.bushy) { for (let i = 0; i < 5; i++) { const t = i / 4, r = P.sc * (.13 + Math.sin(t * 3.1) * .08); SPH.add(0, -t * .05, -t * P.tailL, r, r, P.tailL * .36, i === 4 ? WHITE : P.c); } } else { SPH.add(0, 0, -.05, .09 * P.sc, .16 * P.sc, .08 * P.sc, P.c); SPH.add(0, -.03, -.08, .08 * P.sc, .12 * P.sc, .04 * P.sc, WHITE); } xPop();
+  // neck + head
+  xPush(); M4.translate(X, 0, by + P.bodyH * .2, L * .44); M4.rotX(X, graze ? 1.6 : P.neckA); M4.rotY(X, look * .5);
+  CYL.add(0, P.neckL / 2, 0, P.neckR * 2, P.neckL, P.neckR * 1.6, P.c); if (P.bib) CYL.add(0, P.neckL * .45, P.neckR * .35, P.neckR * 1.4, P.neckL * .9, P.neckR, P.bib);
+  M4.translate(X, 0, P.neckL, 0); M4.rotX(X, -(graze ? 1.6 : P.neckA) + (graze ? .5 : .1)); M4.rotY(X, look * .5);
+  const hs = P.headS; SPH.add(0, 0, 0, hs * .85, hs * .85, hs, P.c); SPH.add(0, -hs * .14, hs * .62, hs * .48, hs * .46, hs * .75, P.muz); SPH.add(0, -hs * .1, hs * 1.0, hs * .2, hs * .16, hs * .1, FA.nose);
+  for (const sd of [-1, 1]) { SPH.add(sd * hs * .34, hs * .12, hs * .3, hs * .13, hs * .13, hs * .1, FA.eye); xPush(); M4.translate(X, sd * hs * .34, hs * .4, -hs * .15); M4.rotZ(X, -sd * (P.earA + (c.idle ? Math.sin(c.ph * 5 + sd) * .12 : 0))); SPH.add(0, P.earL * .5, 0, P.earL * .5, P.earL, P.earL * .2, P.c); SPH.add(0, P.earL * .5, .02, P.earL * .3, P.earL * .7, P.earL * .1, P.earIn); xPop();
+    if (P.antler) { xPush(); M4.translate(X, sd * hs * .2, hs * .45, 0); TUBE(0, 0, 0, sd * .14, .26, -.06, .022, FA.antler); TUBE(sd * .14, .26, -.06, sd * .2, .48, .04, .018, FA.antler); TUBE(sd * .2, .48, .04, sd * .16, .66, .14, .014, FA.antler); TUBE(sd * .12, .22, -.05, sd * .1, .36, .1, .013, FA.antler); TUBE(sd * .19, .42, .02, sd * .3, .56, -.02, .012, FA.antler); TUBE(sd * .2, .5, .05, sd * .26, .62, .16, .011, FA.antler); xPop(); } }
+  xPop(); xPop();
+}
+var FA_DEER = { sc: 1, legH: .78, legR: .045, bodyW: .42, bodyH: .48, bodyL: 1.15, c: [.6, .42, .26], belly: [.86, .78, .64], bib: [.9, .86, .78], low: [.52, .37, .24], hoof: FA.hoof, tailA: -.3, tailL: .2, neckA: .62, neckL: .52, neckR: .1, headS: .26, muz: [.42, .3, .22], earA: .7, earL: .2, earIn: [.9, .8, .72], antler: true };
+var FA_FOX = { sc: .55, legH: .36, legR: .025, bodyW: .22, bodyH: .24, bodyL: .7, c: [.9, .45, .14], belly: [.95, .9, .84], bib: [.98, .96, .92], low: [.12, .1, .1], hoof: [.12, .1, .1], tailA: -1.25, tailL: .52, bushy: true, neckA: .95, neckL: .16, neckR: .07, headS: .16, muz: [.97, .94, .9], earA: .25, earL: .14, earIn: [.15, .1, .08] };
+drawCritter = function (c) {
+  if (!sphereVisible(c.x, c.y + .5, c.z, 2)) return; const k = c.k, C0 = c.col, w = Math.sin(c.ph * (c.mv > 3 ? 16 : 8)) * (c.mv > 0 ? 1 : 0);
+  xReset(); M4.translate(X, c.x, c.y, c.z); M4.rotY(X, c.yaw);
+  if (k === 'deer') { if (c.doe === undefined) c.doe = rnd() < .45; FA_DEER.antler = !c.doe; faQuad(c, FA_DEER); }
+  else if (k === 'fox') faQuad(c, FA_FOX);
+  else if (k === 'rabbit' || k === 'hare') { const hr = k === 'hare', q = hr ? 1.2 : 1, ph = c.mv > 0 ? (c.ph * (c.mv > 3 ? 11 : 6)) % 6.283 : 0, hop = c.mv > 0 ? Math.max(0, Math.sin(ph)) * (c.mv > 3 ? .3 : .14) : 0, str = c.mv > 0 ? Math.sin(ph) * .35 : 0, sniff = c.idle ? Math.sin(c.ph * 14) * .008 : 0, up = c.idle && Math.sin(c.ph * .5) > .7;
+    xScale(q); M4.translate(X, 0, hop, 0); M4.rotX(X, -str * .3 + (up ? -.6 : 0)); const L = [C0[0] * 1.12, C0[1] * 1.12, C0[2] * 1.1].map(v => Math.min(1, v));
+    SPH.add(0, .19, -.04, .26, .25, .36, C0); SPH.add(0, .16, .02, .2, .17, .28, L); for (const sd of [-1, 1]) { SPH.add(sd * .085, .15, -.1, .13, .19, .24, C0); xPush(); M4.translate(X, sd * .09, .06, -.07); M4.rotX(X, str); SPH.add(0, 0, .04, .07, .05, .2, C0); xPop(); xPush(); M4.translate(X, sd * .05, .12, .12); M4.rotX(X, -str * .8); CYL.add(0, -.05, 0, .04, .12, .04, L); xPop(); }
+    SPH.add(0, .21, -.22, .1, .1, .09, WHITE); SPH.add(0, .3, .16, .17, .18, .2, C0); SPH.add(0, .32 + sniff, .25, .15, .14, .16, C0); SPH.add(0, .29, .33, .08, .07, .06, L); SPH.add(0, .31 + sniff, .355, .025, .02, .015, FA.pink);
+    for (const sd of [-1, 1]) { SPH.add(sd * .065, .35, .28, .04, .045, .035, FA.eye); xPush(); M4.translate(X, sd * .04, .4, .2); M4.rotX(X, -.35 - (c.flee > 0 ? .5 : 0)); M4.rotZ(X, -sd * (.15 + (c.idle ? Math.sin(c.ph * 3 + sd) * .1 : 0))); SPH.add(0, .11 * q, 0, .06, .24 * q, .03, C0); SPH.add(0, .11 * q, .01, .035, .18 * q, .01, hr ? [.2, .2, .22] : FA.pink); xPop(); }
+    for (const sd of [-1, 1]) for (const z of [.34, .35]) BOX.add(sd * .07, .29, z, .1, .003, .003, [.9, .9, .9]); }
+  else if (k === 'crab') { const sc = .9, wk = Math.sin(c.ph * 14) * (c.mv > 0 ? 1 : 0); xScale(sc); M4.rotY(X, HPI); const D = [C0[0] * .72, C0[1] * .6, C0[2] * .6];
+    SPH.add(0, .13, 0, .34, .14, .26, C0); SPH.add(0, .17, 0, .28, .08, .2, D); for (const sd of [-1, 1]) { TUBE(sd * .04, .18, .1, sd * .05, .27, .12, .012, C0); SPH.add(sd * .05, .28, .12, .035, .035, .035, FA.eye);
+      xPush(); M4.translate(X, sd * .16, .12, .12); M4.rotY(X, sd * (-.5 + wk * .1)); TUBE(0, 0, 0, sd * .1, .02, .08, .025, C0); SPH.add(sd * .13, .03, .14, .1, .09, .15, C0); xPush(); M4.translate(X, sd * .15, .02, .21); M4.rotY(X, sd * (.2 + Math.abs(Math.sin(c.ph * 2)) * .3)); SPH.add(0, 0, .04, .05, .05, .11, D); xPop(); xPop();
+      for (let i = 0; i < 4; i++) { const z = .06 - i * .06, a = Math.sin(c.ph * 14 + i * 1.3 + sd) * (c.mv > 0 ? .15 : 0); xPush(); M4.translate(X, sd * .15, .12, z); M4.rotY(X, a); TUBE(0, 0, 0, sd * .14, .06, 0, .014, C0); TUBE(sd * .14, .06, 0, sd * .22, -.1, 0, .011, C0); xPop(); } } }
+  else if (k === 'duck') { M4.translate(X, 0, Math.sin(c.ph * 2) * .02, 0); M4.rotX(X, Math.sin(c.ph * 1.7) * .04); const dip = c.idle && Math.sin(c.ph * .6) > .8;
+    if (dip) { M4.rotX(X, 1.3); }
+    SPH.add(0, .12, 0, .26, .18, .44, [.56, .53, .5]); SPH.add(0, .14, .14, .23, .19, .2, [.44, .26, .16]); SPH.add(0, .17, -.22, .14, .1, .16, [.16, .14, .14]); SPH.add(0, .23, -.29, .04, .06, .04, [.1, .1, .12]);
+    for (const sd of [-1, 1]) { SPH.add(sd * .095, .19, -.05, .1, .08, .32, [.42, .36, .3]); SPH.add(sd * .11, .2, -.08, .03, .03, .1, [.25, .35, .85], .6); }
+    SPH.add(0, .25, .18, .1, .13, .1, [.12, .44, .24]); SPH.add(0, .21, .19, .11, .025, .11, WHITE); SPH.add(0, .35, .21, .13, .13, .16, [.1, .4, .22]); RBOX.add(0, .32, .32, .07, .03, .12, [.92, .78, .2]); SPH.add(0, .32, .38, .02, .02, .01, FA.eye);
+    for (const sd of [-1, 1]) SPH.add(sd * .05, .37, .25, .025, .025, .025, FA.eye); }
+  else if (k === 'bfly') { const fl = Math.sin(c.ph * 18); for (const sd of [-1, 1]) { xPush(); M4.rotZ(X, sd * (.2 + fl * .9)); SPH.add(sd * .07, 0, .03, .13, .006, .1, C0); SPH.add(sd * .055, 0, -.05, .09, .006, .08, [C0[0] * .8, C0[1] * .7, C0[2] * .7]); SPH.add(sd * .1, .002, .05, .03, .004, .025, DARK); xPop(); TUBE(0, 0, .04, sd * .03, .02, .11, .002, DARK); }
+    CYL.add(0, 0, 0, .02, .02, .13, DARK); }
+  else if (k === 'fish') { if (c.t > 0) return; const t = -c.t / 1.2; M4.translate(X, 0, Math.sin(t * Math.PI) * 1.3 - .2, t * 1.6 - .8); M4.rotX(X, (t - .5) * 2.4); M4.rotY(X, Math.sin(t * 20) * .25);
+    SPH.add(0, 0, 0, .1, .17, .52, C0); SPH.add(0, .035, 0, .07, .1, .46, [.3, .4, .45]); SPH.add(0, -.04, .05, .07, .06, .3, [.95, .95, .92]); SPH.add(.035, .02, .19, .02, .02, .02, FA.eye); SPH.add(-.035, .02, .19, .02, .02, .02, FA.eye);
+    for (const sd of [-1, 1]) { xPush(); M4.translate(X, 0, 0, -.27); M4.rotX(X, sd * .5); BOX.add(0, sd * .03, -.08, .01, .08, .14, [.5, .55, .6]); xPop(); } BOX.add(0, .1, -.02, .01, .07, .12, [.4, .45, .5]); }
+  else { const gl = k === 'gull', fl = c.alt > 5 ? (Math.sin(c.ph * .5) > .2 ? Math.sin(c.ph * 9) : .08) : 0, wc = gl ? [.78, .8, .84] : C0, bc = gl ? WHITE : C0;
+    M4.rotZ(X, -.1); SPH.add(0, 0, 0, .16, .15, .46, bc); SPH.add(0, .05, .24, .13, .13, .15, bc); RBOX.add(0, .03, .35, .04, .035, .1, gl ? [1, .8, .2] : [.2, .2, .2]); for (const sd of [-1, 1]) SPH.add(sd * .05, .08, .29, .022, .022, .022, FA.eye);
+    xPush(); M4.translate(X, 0, 0, -.26); BOX.add(0, 0, -.06, .16, .015, .14, wc); xPop();
+    for (const sd of [-1, 1]) { xPush(); M4.translate(X, sd * .07, .03, .02); M4.rotZ(X, sd * fl * .38); RBOX.add(sd * .2, 0, 0, .42, .022, .2, wc); M4.translate(X, sd * .4, 0, 0); M4.rotZ(X, sd * fl * .3); RBOX.add(sd * .2, 0, -.03, .44, .018, .15, wc); if (gl) SPH.add(sd * .35, 0, -.04, .16, .03, .1, [.12, .12, .14]); xPop(); } }
+};
+
+// ===== BETA foliage pass: small/large bushes, shrub clusters, reeds, flowering shrubs (own RNG, runs after scatter) =====
+function fBush(x, z, col, s, kind) { const g = GEON(x, z), y = getH(x, z); if (y < .45) return; g.mat = 4;
+  if (kind === 'small') { g.lump(x, y + .25 * s, z, s * .55, .42 * s, s * .55, shade(col, .62), .32, rnd() * 50, .3); leafy(x, y + .32 * s, z, s * .72, .5 * s, s * .72, col, 6, x * .31 + z, false, .4); }
+  else if (kind === 'large') { const n = 3 + (rnd() * 3 | 0); for (let i = 0; i < n; i++) { const a = rnd() * 6.283, r = s * rr(.3, .9), bx = x + Math.cos(a) * r, bz = z + Math.sin(a) * r, by = getH(bx, bz), bs = s * rr(.7, 1.05), c = shade(col, rr(.86, 1.14));
+      g.lump(bx, by + .55 * bs, bz, bs * .85, .75 * bs, bs * .85, shade(c, .6), .36, rnd() * 50, .35); leafy(bx, by + .7 * bs, bz, bs * 1.05, .85 * bs, bs * 1.05, c, 9, bx * .37 + bz, false, .42); } }
+  else if (kind === 'flower') { g.lump(x, y + .4 * s, z, s * .75, .6 * s, s * .75, shade(col, .6), .32, rnd() * 50, .3); leafy(x, y + .45 * s, z, s * .95, .7 * s, s * .95, col, 8, x * .29 + z, false, .4); g.mat = 0; const fc = pick([[1, .45, .6], [1, .9, .35], [.95, .95, 1], [.75, .5, 1], [1, .55, .3]]);
+    for (let i = 0; i < 14; i++) { const a = rnd() * 6.283, e = rr(.2, 1.3), r = s * .85 * Math.cos(e * .7); g.blob(x + Math.cos(a) * r, y + .45 * s + Math.sin(e) * .55 * s, z + Math.sin(a) * r, .1, .08, .1, fc, 0, 0); } }
+  else if (kind === 'reed') { g.mat = 0; for (let i = 0; i < 16; i++) { const fx = x + rr(-1.2, 1.2), fz = z + rr(-1.2, 1.2), fy = getH(fx, fz), h = rr(1.1, 1.9), lx = rr(-.2, .2); g.beam(fx, fy - .2, fz, fx + lx, fy + h, fz + rr(-.15, .15), .05, .05, pick([[.42, .56, .24], [.5, .6, .28], [.62, .62, .32]]), .3); if (rnd() < .35) g.beam(fx + lx * .8, fy + h * .78, fz, fx + lx, fy + h * .95, fz, .09, .09, [.42, .26, .14], .2); } }
+  else if (kind === 'conifer') { g.mat = 8; for (let i = 0; i < 3; i++) { const t = i / 3; leafy(x, y + (.35 + t * .7) * s, z, s * (.85 - t * .3), .45 * s, s * (.85 - t * .3), shade(col, .85 + t * .25), 5, x + z + i * 7, true, .5); } g.cyl(x, y + .1 * s, z, .55 * s, 0, 1.6 * s, 7, shade(col, .7), .2); }
+  g.mat = 0; }
+var FOLI_N = 0;
+function foliagePass() {
+  const R0 = rnd; rnd = mulberry(9137 + (typeof MATCH_SEED !== 'undefined' ? MATCH_SEED | 0 : 0)); const st = 4.3;
+  try { for (let gx = 8; gx < WS - 8; gx += st) for (let gz = 8; gz < WS - 8; gz += st) { const x = gx + rr(-2.4, 2.4), z = gz + rr(-2.4, 2.4), h = getH(x, z), r = rnd();
+      if (h < .5 || h > 80) continue; if (typeof CITY !== 'undefined' && Math.hypot(x - CITY.x, z - CITY.z) < 52) continue; if (roadDist(x, z) < 5 || (typeof trackDist === 'function' && trackDist(x, z) < 8)) continue; if (!footClear(x, z, 2.2) || slopeAt(x, z) > 1.0) continue;
+      const b = biomeAt(x, z), cl = fbm(x / 40 + 7, z / 40 + 3, 2);
+      const nearW = h < 2.5 && (LAKES.some(l => Math.hypot(x - l[0], z - l[1]) - l[2] < 6) || RIVERS.some(rv => polyDist(x, z, rv) < 9));
+      if (nearW && b !== 'snow' && b !== 'beach') { if (r < .28) { fBush(x, z, null, 1, 'reed'); FOLI_N++; } continue; }
+      let p = b === 'forest' ? .4 : b === 'autumn' ? .34 : b === 'sakura' ? .28 : b === 'snow' ? .14 : b === 'dry' ? .1 : b === 'beach' ? .02 : b === 'coast' ? .14 : (cl > .5 ? .3 : .13); p *= 1.4; if (r > p) continue;
+      const q = rnd(); let col = b === 'autumn' ? pick([[.86, .42, .12], [.95, .66, .16], [.72, .26, .1], [.5, .58, .2]]) : b === 'sakura' ? pick([[.98, .7, .82], [.34, .56, .24]]) : b === 'snow' ? [.2, .36, .28] : b === 'dry' ? pick([[.5, .54, .26], [.6, .56, .3]]) : pick([[.26, .52, .2], [.32, .6, .22], [.22, .46, .2], [.4, .62, .24]]);
+      if (b === 'snow') fBush(x, z, col, rr(.7, 1.2), 'conifer');
+      else if (q < .5) fBush(x, z, col, rr(.75, 1.15), 'small');
+      else if (q < .82) fBush(x, z, col, rr(1.5, 2.4), 'large');
+      else if (b !== 'dry') fBush(x, z, col, rr(1.0, 1.4), 'flower');
+      else fBush(x, z, col, rr(.6, 1), 'small');
+      FOLI_N++; } } catch (e) { console.log('foliage', e); }
+  rnd = R0; }
+(function () { const sn = scatterNature; scatterNature = function () { sn(); foliagePass(); }; })();
+
 // ===== BETA: gun model upgrade — bevelled bodies + rails, ejection port, muzzle device, trigger guard =====
 VB.push(new Batch(4, 260)); // rounded-box batch for the first-person viewmodel
 (() => {
@@ -4653,4 +4745,139 @@ function spiDraw() {
 
 // hide the storm wall while players wait on the island
 { const _rf = renderFrame; renderFrame = function (...a) { if (!SPI.on) return _rf.apply(this, a); const sv = [R.storm[2], R.storm[3]]; R.storm[2] = 99999; R.storm[3] = 0; try { return _rf.apply(this, a); } finally { R.storm[2] = sv[0]; R.storm[3] = sv[1]; } }; }
+
+// ===== BETA vehicles v2: new motorbike + speedboat models, engine audio, float/sink =====
+function TUBE(x0, y0, z0, x1, y1, z1, r, col, B, em) { const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, L = Math.hypot(dx, dy, dz); if (L < 1e-4) return; xPush(); M4.translate(X, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); M4.rotY(X, Math.atan2(dx, dz)); M4.rotX(X, Math.atan2(Math.hypot(dx, dz), dy)); (B || CYL).add(0, 0, 0, r * 2, L, r * 2, col, em); xPop(); }
+var VK = { yel: [1, .76, .1], yelD: [.86, .58, .06], blk: [.07, .07, .08], tyre: [.09, .09, .1], gry: [.32, .33, .36], chr: [.8, .82, .86], red: [.86, .14, .12], wht: [.95, .95, .93], navy: [.1, .18, .36], teak: [.62, .42, .24], crm: [.93, .89, .8], gold: [.9, .62, .16] };
+
+function bikeWheel(z, spin, front) {
+  xPush(); M4.translate(X, 0, .37, z); M4.rotX(X, spin);
+  xPush(); M4.rotZ(X, HPI); CYL.add(0, 0, 0, .74, .16, .74, VK.tyre); CYL.add(0, 0, 0, .58, .17, .58, VK.blk); CYL.add(0, 0, 0, .5, .175, .5, VK.gry); CYL.add(0, 0, 0, .46, .18, .46, VK.blk); CYL.add(0, 0, 0, .13, .24, .13, VK.chr); CYL.add(0, -.1, 0, front ? .34 : .28, .015, front ? .34 : .28, VK.chr); xPop();
+  for (let k = 0; k < 16; k++) { BOX.add(0, .36, 0, .18, .05, .08, VK.tyre); M4.rotX(X, .3927); }
+  for (let k = 0; k < 8; k++) { BOX.add(0, .12, 0, .012, .24, .012, VK.chr); M4.rotX(X, .785); }
+  xPop();
+}
+function drawBikeV2(b, d) {
+  const sp = Math.abs(b.speed || 0), su = b.susp || 0, Y = VK.yel;
+  if (!b.rider && !b.sunk && !b.fl) M4.rotZ(X, .16);
+  bikeWheel(.76, b.wheel || 0, 1); xPush(); M4.translate(X, 0, -su, 0); bikeWheel(-.76, b.wheel || 0, 0); xPop();
+  M4.translate(X, 0, su * .5, 0);
+  // fork (raked), triple clamp, bars
+  for (const s of [-1, 1]) { TUBE(s * .11, .37, .76, s * .11, .82, .57, .05, VK.gold); TUBE(s * .11, .78, .59, s * .1, 1.16, .43, .034, VK.chr); }
+  RBOX.add(0, 1.15, .44, .32, .06, .12, VK.blk); RBOX.add(0, 1.04, .46, .26, .05, .1, VK.blk);
+  TUBE(-.4, 1.22, .36, .4, 1.22, .36, .022, VK.blk); for (const s of [-1, 1]) { TUBE(s * .1, 1.17, .42, s * .18, 1.22, .37, .025, VK.blk); CYL.add(s * .36, 1.22, .36, .06, .13, .06, VK.blk); xPush(); M4.translate(X, s * .36, 1.22, .36); M4.rotZ(X, HPI); CYL.add(0, 0, 0, .062, .13, .062, VK.blk); xPop(); TUBE(s * .2, 1.23, .37, s * .34, 1.26, .45, .01, VK.gry); TUBE(s * .24, 1.23, .37, s * .27, 1.42, .34, .008, VK.blk); RBOX.add(s * .29, 1.45, .33, .1, .06, .02, VK.blk); }
+  // front plate + headlight + front fender
+  xPush(); M4.translate(X, 0, .98, .6); M4.rotX(X, -.4); RBOX.add(0, 0, 0, .28, .34, .06, VK.wht); SPH.add(0, .03, .04, .15, .12, .06, [1, .96, .78], 2.4); RBOX.add(0, -.1, .035, .2, .05, .01, Y); xPop();
+  xPush(); M4.translate(X, 0, .86, .86); M4.rotX(X, .18); RBOX.add(0, 0, 0, .2, .05, .62, Y); xPop();
+  // frame + swingarm
+  for (const s of [-1, 1]) { TUBE(s * .09, 1.05, .4, s * .12, .78, .02, .045, VK.gry); TUBE(s * .12, .78, .02, s * .12, .42, -.12, .045, VK.gry); TUBE(s * .1, .48, -.12, s * .1, .37 - su, -.76, .04, VK.gry); TUBE(s * .08, .93, -.12, s * .07, .98, -.72, .025, VK.gry); }
+  TUBE(0, 1.02, .38, 0, .4, .18, .04, VK.gry); CYL.add(0, .98, .41, .1, .2, .1, VK.gry);
+  // engine block, finned cylinder, covers
+  RBOX.add(0, .5, .02, .3, .3, .4, VK.gry); xPush(); M4.translate(X, 0, .68, .17); M4.rotX(X, .35); for (let i = 0; i < 5; i++) BOX.add(0, i * .045, 0, .3 - i * .015, .022, .24, VK.blk); RBOX.add(0, .24, 0, .2, .08, .18, VK.gry); xPop();
+  for (const s of [-1, 1]) { xPush(); M4.translate(X, s * .16, .48, .04); M4.rotZ(X, HPI); CYL.add(0, 0, 0, .26, .03, .26, s > 0 ? VK.chr : VK.gry); xPop(); }
+  // chain + sprockets (left)
+  xPush(); M4.translate(X, -.15, .37 - su, -.76); M4.rotZ(X, HPI); CYL.add(0, 0, 0, .3, .02, .3, VK.gry); xPop(); xPush(); M4.translate(X, -.15, .45, -.06); M4.rotZ(X, HPI); CYL.add(0, 0, 0, .12, .025, .12, VK.gry); xPop();
+  TUBE(-.15, .51, -.06, -.15, .51 - su, -.76, .012, VK.blk); TUBE(-.15, .39, -.06, -.15, .23 - su, -.76, .012, VK.blk);
+  // exhaust: header + muffler on right
+  TUBE(.06, .78, .3, .14, .5, .32, .035, VK.chr); TUBE(.14, .5, .32, .19, .44, .05, .035, VK.chr); TUBE(.19, .44, .05, .21, .66, -.32, .04, VK.chr); TUBE(.21, .64, -.3, .21, .84, -.7, .085, VK.blk); TUBE(.21, .84, -.7, .21, .87, -.76, .06, VK.chr); 
+  // rear shock with spring
+  TUBE(0, .5, -.18, 0, .94, -.12, .03, VK.chr); for (let i = 0; i < 6; i++) { const t = (i + .5) / 6; xPush(); M4.translate(X, 0, .52 + t * .38, -.175 + t * .05); CYL.add(0, 0, 0, .1, .025, .1, VK.red); xPop(); }
+  // tank, shrouds, seat, side plates, tail
+  xPush(); M4.translate(X, 0, 1.0, .14); M4.rotX(X, .12); RBOX.add(0, 0, 0, .36, .22, .48, Y); RBOX.add(0, .1, -.02, .2, .05, .4, VK.blk); CYL.add(0, .12, .12, .07, .03, .07, VK.chr); xPop();
+  for (const s of [-1, 1]) { xPush(); M4.translate(X, s * .19, .9, .3); M4.rotY(X, s * .18); M4.rotX(X, -.25); RBOX.add(0, 0, 0, .05, .26, .38, Y); RBOX.add(s * .015, -.03, .04, .03, .08, .28, VK.blk); xPop(); }
+  xPush(); M4.translate(X, 0, 1.0, -.36); M4.rotX(X, .05); RBOX.add(0, 0, 0, .27, .1, .82, VK.blk); RBOX.add(0, -.06, 0, .29, .04, .84, VK.gry); xPop();
+  for (const s of [-1, 1]) { xPush(); M4.translate(X, s * .15, .86, -.5); M4.rotX(X, .12); RBOX.add(0, 0, 0, .04, .24, .4, VK.wht); RBOX.add(s * .012, .0, .0, .02, .1, .18, Y); xPop(); BOX.add(s * .2, .47, -.1, .14, .04, .06, VK.blk); BOX.add(s * .22, .58, -.6, .1, .03, .05, VK.blk); }
+  xPush(); M4.translate(X, 0, 1.01, -.88); M4.rotX(X, -.28); RBOX.add(0, 0, 0, .22, .05, .46, Y); BOX.add(0, .02, -.2, .12, .05, .04, [1, .12, .08], b.rider ? 2.2 : 1); xPop();
+  RBOX.add(0, .8, -1.08, .16, .14, .02, VK.wht); for (const s of [-1, 1]) SPH.add(s * .12, .88, -1.04, .05, .05, .05, [1, .6, .1], 1.2);
+  if (!b.rider && !b.sunk && !b.fl) TUBE(-.14, .42, -.06, -.38, .03, -.02, .022, VK.gry);
+  if (sp > 4 && d < 40 && b.rider && rnd() < .35) spawnP(b.x - Math.sin(b.yaw) * 1.05 + Math.cos(b.yaw) * .21, b.y + .82, b.z - Math.cos(b.yaw) * 1.05 - Math.sin(b.yaw) * .21, -b.vx * .05, rr(.1, .4), -b.vz * .05, .4, .16, .6, .55, .55, .58, .3, 0, 0);
+}
+function drawBoatV2(b, d) {
+  const sp = Math.abs(b.speed || 0), st = b.steer || 0, H = VK.wht;
+  M4.translate(X, 0, -.18, 0); M4.rotX(X, -Math.min(.09, sp * .0025));
+  const N = 11, z0 = -2.25, z1 = 2.6, sl = (z1 - z0) / N;
+  for (let i = 0; i < N; i++) { const z = z0 + (i + .5) * sl, t = z > .7 ? (z - .7) / (z1 - .7 + .15) : 0, w = 1.9 * Math.sqrt(Math.max(.03, 1 - t * t)), yb = t * t * .55;
+    RBOX.add(0, .2 + yb * .75, z, w * .66, .36, sl * 1.18, VK.navy); RBOX.add(0, .56 + yb * .35, z, w, .5 - yb * .25, sl * 1.18, H);
+    BOX.add(0, .03 + yb, z, .08, .1, sl * 1.1, VK.blk); RBOX.add(0, .62 + yb * .3, z, w + .05, .07, sl * 1.2, VK.yel); RBOX.add(0, .36 + yb * .6, z, w * .9 + .03, .05, sl * 1.2, VK.yelD);
+    if (z < 1.15) BOX.add(0, .82, z, w - .2, .04, sl * 1.02, [.5,.33,.19]); }
+  // foredeck + bow rail + nav lights
+  xPush(); M4.translate(X, 0, .86, 1.9); M4.rotX(X, -.08); RBOX.add(0, 0, 0, 1.3, .08, 1.5, H); xPop();
+  for (const s of [-1, 1]) { TUBE(s * .7, 1.05, 1.1, s * .32, 1.15, 2.35, .022, VK.chr); TUBE(s * .7, .86, 1.1, s * .7, 1.05, 1.1, .02, VK.chr); TUBE(s * .45, .92, 2.0, s * .45, 1.12, 2.0, .02, VK.chr); SPH.add(s * .4, 1.0, 2.38, .07, .07, .07, s < 0 ? [1, .15, .1] : [.1, 1, .3], 2); }
+  TUBE(-.32, 1.15, 2.35, .32, 1.15, 2.35, .022, VK.chr); BOX.add(0, .96, 2.5, .1, .05, .25, VK.chr);
+  // gunwales + cockpit sides
+  for (const s of [-1, 1]) { RBOX.add(s * .88, .9, -.5, .12, .12, 3.3, H); RBOX.add(s * .74, .7, -.55, .14, .3, 3.1, VK.crm); CYL.add(s * .88, .98, .55, .05, .05, .2, VK.chr); CYL.add(s * .88, .98, -1.8, .05, .05, .2, VK.chr); }
+  // console, screen, wheel, throttle
+  RBOX.add(0, .98, .32, .62, .4, .46, H); xPush(); M4.translate(X, 0, 1.22, .38); M4.rotX(X, -.5); RBOX.add(0, 0, 0, .5, .05, .3, VK.blk); BOX.add(-.1, .03, .02, .16, .01, .1, [.3, .7, .9], 1.3); xPop();
+  GLS.add(0, 1.45, .62, 1.2, .5, .03, [.55, .78, .9], .32); TUBE(-.6, 1.2, .6, -.62, 1.7, .64, .018, VK.chr); TUBE(.6, 1.2, .6, .62, 1.7, .64, .018, VK.chr); TUBE(-.62, 1.7, .64, .62, 1.7, .64, .018, VK.chr);
+  xPush(); M4.translate(X, -.08, 1.22, .14); M4.rotX(X, -.95); M4.rotY(X, -st * 1.6); CYL.add(0, 0, 0, .34, .035, .34, VK.blk); CYL.add(0, 0, 0, .06, .08, .06, VK.chr); for (let k = 0; k < 3; k++) { BOX.add(0, 0, .08, .025, .025, .16, VK.chr); M4.rotY(X, 2.094); } xPop();
+  RBOX.add(.24, 1.2, .14, .05, .14, .05, VK.blk);
+  // seats
+  RBOX.add(0, .9, -.32, .52, .18, .46, VK.crm); xPush(); M4.translate(X, 0, 1.18, -.56); M4.rotX(X, -.2); RBOX.add(0, 0, 0, .52, .44, .12, VK.crm); xPop(); BOX.add(0, .75, -.32, .2, .3, .2, VK.chr);
+  RBOX.add(0, .9, -1.55, 1.5, .2, .55, VK.crm); xPush(); M4.translate(X, 0, 1.18, -1.84); M4.rotX(X, -.15); RBOX.add(0, 0, 0, 1.5, .42, .14, VK.crm); xPop(); RBOX.add(0, .84, -2.08, 1.6, .2, .32, H);
+  // outboard motor (steers)
+  BOX.add(0, .9, -2.28, .3, .3, .1, VK.gry); xPush(); M4.translate(X, 0, 0, -2.42); M4.rotY(X, -st * .5);
+  RBOX.add(0, 1.18, -.1, .46, .52, .6, VK.blk); RBOX.add(0, 1.18, -.1, .48, .08, .62, VK.yel); RBOX.add(0, 1.42, -.12, .36, .08, .44, VK.gry); BOX.add(0, .55, -.1, .16, .7, .2, VK.blk); BOX.add(0, .12, -.1, .44, .03, .42, VK.gry);
+  SPH.add(0, -.06, -.1, .16, .16, .4, VK.blk); BOX.add(0, -.24, -.1, .03, .22, .18, VK.blk);
+  xPush(); M4.translate(X, 0, -.06, -.34); M4.rotZ(X, R.time * (6 + sp * 2.2)); for (let k = 0; k < 3; k++) { xPush(); M4.rotZ(X, k * 2.094); M4.translate(X, 0, .12, 0); M4.rotY(X, .5); BOX.add(0, 0, 0, .1, .22, .02, VK.chr); xPop(); } SPH.add(0, 0, 0, .07, .07, .1, VK.chr); xPop(); xPop();
+  // stern light + Ducky flag
+  TUBE(.72, .95, -2.05, .72, 1.95, -2.05, .018, VK.chr); SPH.add(.72, 1.98, -2.05, .07, .07, .07, [1, 1, .9], 2.2);
+  for (let k = 0; k < 4; k++) { const wv = Math.sin(R.time * 7 - k * .9 + b.x) * (.03 + k * .025) * (1 + sp * .04); BOX.add(.72 + wv, 1.78, -2.15 - k * .13, .015, .26, .13, k % 2 ? VK.yel : VK.blk); }
+  if (sp > 3 && R.time - (b.ripT || 0) > .3 && getH(b.x, b.z) < -.3) { b.ripT = R.time; addRipple(b.x - Math.sin(b.yaw) * 2.5, b.z - Math.cos(b.yaw) * 2.5); }
+  // spray
+  if (sp > 9 && d < 70 && getH(b.x, b.z) < -.3) { const sy = Math.sin(b.yaw), cy = Math.cos(b.yaw); for (const s of [-1, 1]) if (rnd() < .6) spawnP(b.x + sy * 1.4 + cy * s * .9, .25, b.z + cy * 1.4 - sy * s * .9, cy * s * rr(1.5, 3.5) - b.vx * .2, rr(1.2, 2.8), -sy * s * rr(1.5, 3.5) - b.vz * .2, .8, .3, 1.4, .92, .96, 1, .55, 0, 0);
+    if (rnd() < .5) spawnP(b.x - sy * 2.7, .15, b.z - cy * 2.7, rr(-.8, .8), rr(1, 2.5), rr(-.8, .8), .7, .35, 1.2, .95, .98, 1, .5, 0, 0); }
+}
+function VEHX(b, d) { if (b.boat) drawBoatV2(b, d); else drawBikeV2(b, d); }
+
+// record inputs for steering visuals + engine load
+(function () { const ub = updateBike, uo = updateBoat;
+  updateBike = function (b, dt, thr, steer, brake) { b.thr = thr; b.steer = steer; b.lastU = R.time; ub(b, dt, thr, steer, brake); };
+  updateBoat = function (b, dt, thr, steer, brake) { b.thr = thr; b.steer = steer; b.lastU = R.time; uo(b, dt, thr, steer, brake); }; })();
+
+function vehSink(b) { const r = b.rider; if (r) { r.bike = null; r.vy = 1; if (r === PLAYER) { UI.banner('BIKE SANK', 1.6); SHAKE += .2; } } b.rider = null; b.sunk = true; b.sinkT = 0; b.speed = 0; for (let i = 0; i < 4; i++) splash(b.x + rr(-1, 1), b.z + rr(-1, 1), .8); sfx3('splash', b.x, b.z, .8); }
+
+// engine voices: synthesized single-cylinder 4-stroke bike + 2-stroke outboard
+function mkEngine() { if (!AC || !NOISE) return null; try {
+  const out = AC.createGain(); out.gain.value = 0; out.connect(MASTER);
+  const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2.2; lp.frequency.value = 600;
+  const ws = AC.createWaveShaper(), cv = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; cv[i] = Math.tanh(x * 2.6); } ws.curve = cv;
+  const am = AC.createGain(); am.gain.value = .6; ws.connect(lp); lp.connect(am); am.connect(out);
+  const o1 = AC.createOscillator(), o2 = AC.createOscillator(), o3 = AC.createOscillator(); o1.type = 'sawtooth'; o2.type = 'sawtooth'; o3.type = 'square';
+  const g1 = AC.createGain(), g2 = AC.createGain(), g3 = AC.createGain(); g1.gain.value = .5; g2.gain.value = .35; g3.gain.value = .35; o1.connect(g1); o2.connect(g2); o3.connect(g3); g1.connect(ws); g2.connect(ws); g3.connect(ws);
+  const lfo = AC.createOscillator(), ld = AC.createGain(); lfo.type = 'triangle'; ld.gain.value = .45; lfo.connect(ld); ld.connect(am.gain);
+  const ns = AC.createBufferSource(); ns.buffer = NOISE; ns.loop = true; const nb = AC.createBiquadFilter(); nb.type = 'bandpass'; nb.Q.value = 1.4; const ng = AC.createGain(); ng.gain.value = 0; ns.connect(nb); nb.connect(ng); ng.connect(out);
+  const ws2 = AC.createBufferSource(); ws2.buffer = NOISE; ws2.loop = true; const wl = AC.createBiquadFilter(); wl.type = 'lowpass'; wl.frequency.value = 520; const wg = AC.createGain(); wg.gain.value = 0; ws2.connect(wl); wl.connect(wg); wg.connect(MASTER);
+  for (const o of [o1, o2, o3, lfo, ns, ws2]) o.start(); return { out, lp, o1, o2, o3, lfo, ld, nb, ng, wg, rpm: 1100, gear: 1 }; } catch (e) { return null; } }
+const GEARS = [0, 6.5, 11.5, 16.5, 21.5, 30];
+function engVoice(E, b, vol, dt) {
+  const t = AC.currentTime, s = Math.abs(b.speed || 0), thr = Math.max(0, b.thr || 0), sm = (p, v, k) => p.setTargetAtTime(v, t, k || .04);
+  if (!b.boat) {
+    let g = 1; while (g < 5 && s > GEARS[g]) g++; if (g !== E.gear) { E.shift = g > E.gear ? .12 : 0; E.gear = g; }
+    const lo = GEARS[g - 1], hi = GEARS[g], fr = Math.min(1, Math.max(0, (s - lo) / (hi - lo))), air = !b.onGround && b.rider;
+    let tr = s < .5 ? 1150 + thr * 2600 : 2400 + fr * 6400 + thr * 500; if (air) tr = 7000 + thr * 2500; if (b.fl) tr = 1300 + thr * 3200;
+    E.shift = Math.max(0, (E.shift || 0) - dt); if (E.shift > 0) tr *= .72; E.rpm += (tr - E.rpm) * Math.min(1, dt * (tr > E.rpm ? 7 : 4));
+    const f = E.rpm / 60; sm(E.o1.frequency, f); sm(E.o2.frequency, f * 1.007); sm(E.o3.frequency, f * .5); sm(E.lfo.frequency, f * .5); sm(E.ld.gain, .5 - thr * .15);
+    sm(E.lp.frequency, 260 + E.rpm * .14 + thr * 900); sm(E.nb.frequency, 600 + E.rpm * .18); sm(E.ng.gain, vol * (.05 + thr * .12)); sm(E.out.gain, vol * (.5 + thr * .45) * (E.shift > 0 ? .55 : 1)); sm(E.wg.gain, b.fl ? vol * .5 : 0);
+  } else {
+    const wet = getH(b.x, b.z) < -.3, tr = 900 + Math.min(1, s / 42) * 4800 + thr * 1400; E.rpm += (tr - E.rpm) * Math.min(1, dt * 3.5);
+    const f = E.rpm / 60; sm(E.o1.frequency, f); sm(E.o2.frequency, f * 1.5); sm(E.o3.frequency, f); sm(E.lfo.frequency, f); sm(E.ld.gain, .3);
+    sm(E.lp.frequency, 380 + E.rpm * .16); sm(E.nb.frequency, 1400 + E.rpm * .2); sm(E.ng.gain, vol * (.04 + thr * .06)); sm(E.out.gain, vol * (.38 + thr * .3)); sm(E.wg.gain, wet ? vol * Math.min(1.1, .25 + s * .03) : 0);
+    if (wet && s > 10 && rnd() < dt * s * .12) noise(220 + rnd() * 200, 1.2, .12, vol * .25, 'lowpass');
+  } }
+var ENGV = { me: null, oth: null };
+function vehAudio(dt) {
+  if (ENGINE) ENGINE.g.gain.value = 0; if (!AC) return;
+  if (!ENGV.me) { ENGV.me = mkEngine(); ENGV.oth = mkEngine(); if (!ENGV.me) return; }
+  const pb = PLAYER && PLAYER.alive ? PLAYER.bike : null, mute = 1;
+  if (pb) engVoice(ENGV.me, pb, .11 * mute, dt); else { ENGV.me.out.gain.setTargetAtTime(0, AC.currentTime, .08); ENGV.me.ng.gain.setTargetAtTime(0, AC.currentTime, .08); ENGV.me.wg.gain.setTargetAtTime(0, AC.currentTime, .08); }
+  let nb = null, nd = 70; for (const b of BIKES_L) if (b !== pb && b.rider && !b.sunk) { const dd = Math.hypot(b.x - R.cam[0], b.z - R.cam[2]); if (dd < nd) { nd = dd; nb = b; } }
+  if (nb) engVoice(ENGV.oth, nb, .14 * mute / (1 + nd / 9), dt); else { ENGV.oth.out.gain.setTargetAtTime(0, AC.currentTime, .1); ENGV.oth.ng.gain.setTargetAtTime(0, AC.currentTime, .1); ENGV.oth.wg.gain.setTargetAtTime(0, AC.currentTime, .1); }
+}
+function vehTick(dt) {
+  for (const b of BIKES_L) { if (!b.home) b.home = [b.x, b.z, b.yaw, b.y];
+    if (b.rider && !b.lastU) continue; if (b.rider && R.time - b.lastU > .3) { /* remote rider */ }
+    if (!b.boat && !b.rider && !b.sunk) { const g0 = floorAt(b.x, b.z, b.y + .5); if (g0 < -.55 && b.y < .2) { b.fT = (b.fT || 0) + dt; b.y = -.5 + Math.sin(R.time * 2.3 + b.x) * .06; if (b.fT >= 7) vehSink(b); } }
+    if (b.sunk) { b.sinkT += dt; const fl = floorAt(b.x, b.z, b.y + .5); b.y = Math.max(fl, b.y - dt * (.6 + b.sinkT * .4)); b.pitchV = Math.min(.5, (b.pitchV || 0) + dt * .2); if (rnd() < dt * 8 && b.sinkT < 4) spawnP(b.x + rr(-.5, .5), .05, b.z + rr(-.5, .5), 0, rr(.5, 1), 0, .3, .15, .8, .85, .95, 1, .5, 0, 0);
+      if (b.sinkT > 8 && Math.hypot(b.home[0] - R.cam[0], b.home[1] - R.cam[2]) > 30) { b.x = b.home[0]; b.z = b.home[1]; b.yaw = b.home[2]; b.y = getH(b.x, b.z); b.sunk = false; b.fT = 0; b.fl = 0; b.pitchV = 0; b.speed = 0; } } }
+}
 </script></body></html>

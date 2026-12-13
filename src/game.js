@@ -2184,7 +2184,7 @@ function botThink(b) {
 function PLAYER_NEAR(b, r) { return PLAYER && PLAYER.alive && Math.abs(PLAYER.x - b.x) < r && Math.abs(PLAYER.z - b.z) < r; }
 function botMount(b) {
   if (b.bike || (b.mountCd || 0) > 0 || !b.goal || b.goalK === 'v') return; const gd = Math.hypot(b.goal.x - b.x, b.goal.z - b.z); if (gd < 90) return;
-  let best = null, bd = 32; for (const v of BIKES_L) { if (v.rider || v.claim && v.claim !== b && v.claim.alive && (v.claim.bike === v || v.claim.goal && v.claim.goal.veh === v)) continue; const d = Math.hypot(v.x - b.x, v.z - b.z); if (d > bd || Math.abs(v.y - b.y) > 4) continue;
+  let best = null, bd = 32; for (const v of BIKES_L) { if (v.rider || v.sunk || v.fl || v.claim && v.claim !== b && v.claim.alive && (v.claim.bike === v || v.claim.goal && v.claim.goal.veh === v)) continue; const d = Math.hypot(v.x - b.x, v.z - b.z); if (d > bd || Math.abs(v.y - b.y) > 4) continue;
     if (v.boat) { const mx = (v.x + b.goal.x) / 2, mz = (v.z + b.goal.z) / 2; if (getH(mx, mz) > -.3 || getH(v.x, v.z) > -.3) continue; } best = v; bd = d; }
   if (best) { best.claim = b; b.after = b.goal; b.afterK = b.goalK; b.goal = { x: best.x, z: best.z, veh: best }; b.goalK = 'v'; b.goalT = 14; }
 }
@@ -2258,6 +2258,8 @@ function updateBike(b, dt, thr, steer, brake) {
   else { b.lean *= .98; b.yaw -= steer * .6 * dt; b.tpitch = clamp(b.vy * .03, -.5, .5); }
   b.pitchV = (b.pitchV || 0) + ((b.tpitch || 0) - (b.pitchV || 0)) * Math.min(1, dt * 8);
   b.vx = Math.sin(b.yaw) * b.speed; b.vz = Math.cos(b.yaw) * b.speed; const ox = b.x, oz = b.z; moveEnt(b, dt, .7, 1.2);
+  { const gW = floorAt(b.x, b.z, b.y + .5); if (gW < -.55 && !b.sunk) { const fy = -.5 + Math.sin(R.time * 2.3 + b.x) * .06; if (b.y < fy + .35) { b.y = fy; b.vy = 0; b.onGround = true; b.fl = 1; b.fT = (b.fT || 0) + dt; b.speed = clamp(b.speed, -2.5, 4.5); b.lean = Math.sin(R.time * 1.7 + b.z) * .07; b.tpitch = Math.sin(R.time * 1.3) * .04; if (rnd() < dt * 9) splash(b.x + rr(-.7, .7), b.z + rr(-.7, .7), .3);
+      if (b.rider === PLAYER) { const n = Math.ceil(7 - b.fT); if (n !== b.fN && n > 0) { b.fN = n; UI.banner('BIKE SINKING IN ' + n + ' — DRIVE OUT!', 1.05); sfx('click', .4); } } if (b.fT >= 7 && typeof vehSink === 'function') vehSink(b); } } else if (!b.sunk) { b.fl = 0; b.fT = 0; b.fN = 0; } }
   if (b.blocked) { const lost = Math.abs(b.speed); if (lost > 12 && b.rider) hurt(b.rider, (lost - 12) * 1.5, null, false); b.speed *= -.25; if (lost > 4 && R.time - (b.tickT || -9) > .6) { b.tickT = R.time; sfx3(lost > 9 ? 'crash' : 'tick', b.x, b.z, .4); for (let i = 0; i < 5; i++) spawnP(b.x + Math.sin(b.yaw), b.y + .5, b.z + Math.cos(b.yaw), rr(-3, 3), rr(1, 4), rr(-3, 3), .4, .1, 0, 1, .8, .3, 1, 1, 9); } if (b.rider && b.rider.bot) { b.bumps = (b.bumps || 0) + 1; } }
   b.susp = (b.susp || 0) * Math.exp(-dt * 9); if (b.onGround && !b.wasG) { b.susp = Math.min(.16, Math.abs(b.vy0 || 0) * .02); if (Math.abs(b.vy0 || 0) > 4) sfx3('land', b.x, b.z, .5); } b.vy0 = b.vy;
   if (thr > 0 && b.rider && rnd() < dt * 14) spawnP(b.x - Math.sin(b.yaw) * .95 - Math.cos(b.yaw) * .17, b.y + .46, b.z - Math.cos(b.yaw) * .95 + Math.sin(b.yaw) * .17, -b.vx * .05 + rr(-.3, .3), rr(.2, .6), -b.vz * .05 + rr(-.3, .3), .5, .14, .7, .5, .5, .52, .35, 0, 0);
@@ -2266,7 +2268,7 @@ function updateBike(b, dt, thr, steer, brake) {
   if (b.onGround && Math.abs(b.speed) > 6 && !onRoad && rnd() < .5) spawnP(b.x - Math.sin(b.yaw) * .8, b.y + .15, b.z - Math.cos(b.yaw) * .8, rr(-1, 1), rr(.5, 1.5), rr(-1, 1), .7, .4, 1.2, .72, .6, .45, .45, 0, 0);
   if (wet && Math.abs(b.speed) > 2 && rnd() < .5) splash(b.x, b.z, .5);
   if (Math.abs(b.speed) > 9) for (const e of ENTS) if (e.alive && e !== b.rider && Math.abs(e.x - b.x) < 1.1 && Math.abs(e.z - b.z) < 1.1 && Math.abs(e.y - b.y) < 1.5) { hurt(e, 45, b.rider, false); e.vy = 6; b.speed *= .6; }
-  if (b.rider) { const r = b.rider; r.x = b.x; r.y = b.y; r.z = b.z; r.vx = b.vx; r.vz = b.vz; r.vy = 0; r.onGround = b.onGround; if (g0 < -1.1 && b.y < -.5) { r.bike = null; b.rider = null; b.speed = 0; if (r === PLAYER) UI.banner('BIKE FLOODED', 1.5); } }
+  if (b.rider) { const r = b.rider; r.x = b.x; r.y = b.y; r.z = b.z; r.vx = b.vx; r.vz = b.vz; r.vy = 0; r.onGround = b.onGround; }
 }
 
 function updateBoat(b, dt, thr, steer, brake) {
@@ -2635,7 +2637,7 @@ function emitDynamics(dt) {
     if (!R.test && !e.bike && e.y < .4 && Math.abs(e.x - cx) < 70 && Math.abs(e.z - cz) < 70) { const inW = getH(e.x, e.z) < -.08; if (inW && !e.wasW && (e.vy0w || 0) < -4) splash(e.x, e.z, 1); e.wasW = inW; e.vy0w = e.vy;
       if (inW && e.speed > .8 && R.time - (e.ripT || 0) > (e.swim ? .55 : .4)) { e.ripT = R.time; addRipple(e.x, e.z); if (e.swim) { for (let i = 0; i < 4; i++) spawnP(e.x + rr(-.4, .4), .08, e.z + rr(-.4, .4), rr(-1, 1), rr(.8, 2), rr(-1, 1), .5, .16, .5, .92, .97, 1, .6, 0, 9); if (e === PLAYER) sfx('stepw', .22); else sfx3('stepw', e.x, e.z, .4); } } }
     if (e === PLAYER && GSTATE === 'play' && !e.bike && !e.pose) continue; const d = Math.hypot(e.x - cx, e.z - cz); if (d > 300 || !sphereVisible(e.x, e.y + 1.5, e.z, 3.6)) continue; drawChar(e, d > 85); }
-  for (const b of BIKES_L) { const d = Math.hypot(b.x - cx, b.z - cz); if (d > 260 || !sphereVisible(b.x, b.y + .8, b.z, 2)) continue; xReset(); M4.translate(X, b.x, b.boat && !b.rider && getH(b.x, b.z) < -.3 ? Math.sin(R.time * 2.1 + b.x * .2) * .07 : b.y, b.z); M4.rotY(X, b.yaw); M4.rotX(X, -(b.pitchV || 0)); M4.rotZ(X, b.lean || 0); if (!b.boat) M4.translate(X, 0, -(b.susp || 0), 0); drawModel(b.boat ? BOAT_M : BIKE_M);
+  for (const b of BIKES_L) { const d = Math.hypot(b.x - cx, b.z - cz); if (d > 260 || !sphereVisible(b.x, b.y + .8, b.z, 2)) continue; xReset(); M4.translate(X, b.x, b.boat && !b.rider && getH(b.x, b.z) < -.3 ? Math.sin(R.time * 2.1 + b.x * .2) * .07 : b.y, b.z); M4.rotY(X, b.yaw); M4.rotX(X, -(b.pitchV || 0)); M4.rotZ(X, b.lean || 0); if (!b.boat) M4.translate(X, 0, -(b.susp || 0), 0); if (typeof VEHX === 'function') { VEHX(b, d); continue; } drawModel(b.boat ? BOAT_M : BIKE_M);
     if (b.boat && Math.abs(b.speed) > 3 && R.time - (b.ripT || 0) > .3 && getH(b.x, b.z) < -.3) { b.ripT = R.time; addRipple(b.x - Math.sin(b.yaw) * 2.5, b.z - Math.cos(b.yaw) * 2.5); }
     if (d < 90) { if (!b.boat) { for (const wz of [.74, -.74]) { xPush(); M4.translate(X, 0, .37 + (b.susp || 0), wz); M4.rotX(X, b.wheel || 0); for (let k = 0; k < 3; k++) { BOX.add(0, 0, 0, .215, .62, .035, LT); M4.rotX(X, 1.047); } BOX.add(0, .33, 0, .22, .06, .12, [.85, .15, .12]); xPop(); }
         SPH.add(0, .96, .7, .13, .13, .06, [1, .96, .7], 2.2); BOX.add(0, .8, -.96, .12, .06, .03, [1, .15, .1], b.rider ? 2 : 1); for (const sd of [-1, 1]) { BOX.add(sd * .36, 1.1, .46, .14, .07, .07, DARK); BOX.add(sd * .15, .3, -.1, .06, .06, .3, DK); } BOX.add(0, 1.2, .52, .3, .16, .03, [.5, .8, .95]); xPush(); M4.translate(X, -.17, .46, -.86); M4.rotX(X, HPI); CYL.add(0, 0, 0, .12, .24, .12, DK); xPop(); }
@@ -2848,7 +2850,7 @@ function updatePlayer(dt) {
   if (ACT.build && !e.bike && !e.glide) { CAMK.build = !CAMK.build; e.use = 0; sfx('click', .3); }
   // interaction target
   CAMK.tgt = null; if (OPT.duos && !e.down) for (const m of mates(e)) if (m.alive && m.down && Math.hypot(m.x - e.x, m.z - e.z) < 2.4 && Math.abs(m.y - e.y) < 1.6) CAMK.tgt = { k: 'rev', r: m };
-  if (!CAMK.tgt && !e.glide && !e.bike && !e.down) { let bd = 2.9; for (const b of BIKES_L) { const d = Math.hypot(b.x - e.x, b.z - e.z); if (!b.rider && d < bd + (b.boat ? 1 : 0) && Math.abs(b.y - e.y) < 2) { bd = d; CAMK.tgt = { k: 'bike', r: b }; } }
+  if (!CAMK.tgt && !e.glide && !e.bike && !e.down) { let bd = 2.9; for (const b of BIKES_L) { const d = Math.hypot(b.x - e.x, b.z - e.z); if (!b.rider && !b.sunk && d < bd + (b.boat ? 1 : 0) && Math.abs(b.y - e.y) < 2) { bd = d; CAMK.tgt = { k: 'bike', r: b }; } }
     if (!CAMK.tgt) { bd = 2.6; for (const c of CHESTS_L) { if (c.open) continue; const d = Math.hypot(c.x - e.x, c.z - e.z); if (d < bd && Math.abs(c.y - e.y) < 2) { bd = d; CAMK.tgt = { k: 'chest', r: c }; } } }
     let id = 2.3; for (let i = ITEMS.length - 1; i >= 0; i--) { const it = ITEMS[i], dx = it.x - e.x, dz = it.z - e.z; if (Math.abs(dx) > 2.4 || Math.abs(dz) > 2.4 || Math.abs(it.y - e.y) > 2.2) continue; const d = Math.hypot(dx, dz);
       if (it.id === 'ammo' || it.id === 'mats') { if (d < 1.5 && !(it.np > R.time)) { giveItem(e, it); UI.gain('+' + it.count + ' ' + it.kind); sfx('pick', .25); ITEMS.splice(i, 1); } continue; } if (d < id && (!CAMK.tgt || CAMK.tgt.k === 'item')) { id = d; CAMK.tgt = { k: 'item', r: it }; } } }
@@ -2890,10 +2892,10 @@ function updateCamera(dt) {
   { const a = Math.min(1, dt * 30), dp = RECO.kp * a, dy = RECO.ky * a; CAMK.pitch += dp; CAMK.yaw += dy; RECO.kp -= dp; RECO.ky -= dy; RECO.acc += dp; RECO.t += dt;
     if (Math.abs(IN.ly || 0) > .004) RECO.acc *= .4; if (!IN.fire && RECO.t > .09 && RECO.acc > 0) { const r = RECO.acc * Math.min(1, dt * 7); CAMK.pitch -= r * .62; RECO.acc -= r; } }
   const e = PLAYER, cp = Math.cos(CAMK.pitch), d = CAMK.d; d[0] = Math.sin(CAMK.yaw) * cp; d[1] = Math.sin(CAMK.pitch); d[2] = Math.cos(CAMK.yaw) * cp;
-  const it = curItem(e), gun = it && ITEM[it.id].type === 'gun', tFov = CAMK.scoped ? ((it && ITEM[it.id].zoom) || .2) : e.inBus ? 1.1 : e.dive ? 1.32 : IN.ads && gun && !CAMK.build && !e.bike ? (hasDot(it) ? .6 : .8) : e.bike ? 1.22 + Math.min(.15, Math.abs(e.bike.speed) * .005) : e.slideT > 0 ? 1.24 : e.tsprint ? 1.17 : 1.09;
+  const it = curItem(e), gun = it && ITEM[it.id].type === 'gun', tFov = CAMK.scoped ? ((it && ITEM[it.id].zoom) || .2) : e.inBus ? 1.1 : e.dive ? 1.32 : IN.ads && gun && !CAMK.build && !e.bike ? (hasDot(it) ? .6 : .8) : e.bike ? 1.12 + Math.min(.2, Math.abs(e.bike.speed) * .0075) : e.slideT > 0 ? 1.24 : e.tsprint ? 1.17 : 1.09;
   CAMK.fov += (tFov - CAMK.fov) * Math.min(1, dt * 14); CAMK.dist = 0;
-  if (e.bike && !e.inBus) { const b = e.bike, dist = b.boat ? 8.5 : 6.4, tx = e.x, ty = e.y + (b.boat ? 2.4 : 2.1), tz = e.z; let len = dist; ray(tx, ty, tz, -d[0], -d[1], -d[2], dist + .4, e, false); if (HIT.type && HIT.type !== 4) len = Math.max(1.2, HIT.t - .4);
-    const k = Math.min(1, dt * 10), nx = tx - d[0] * len, ny = ty - d[1] * len, nz = tz - d[2] * len; if (!CAMK.vc) CAMK.vc = [nx, ny, nz]; CAMK.vc[0] += (nx - CAMK.vc[0]) * k; CAMK.vc[1] += (ny - CAMK.vc[1]) * k; CAMK.vc[2] += (nz - CAMK.vc[2]) * k;
+  if (e.bike && !e.inBus) { const b = e.bike, spd = Math.abs(b.speed || 0), dist = (b.boat ? 7.2 : 4.6) + Math.min(b.boat ? 2.2 : 1.8, spd * (b.boat ? .055 : .07)), tx = e.x + (b.vx || 0) * .04, ty = e.y + (b.boat ? 2.0 : 1.62), tz = e.z + (b.vz || 0) * .04; let len = dist; ray(tx, ty, tz, -d[0], -d[1], -d[2], dist + .4, e, false); if (HIT.type && HIT.type !== 4) len = Math.max(1.2, HIT.t - .4);
+    const k = Math.min(1, dt * 16), nx = tx - d[0] * len, ny = ty - d[1] * len, nz = tz - d[2] * len; if (!CAMK.vc) CAMK.vc = [nx, ny, nz]; CAMK.vc[0] += (nx - CAMK.vc[0]) * k; CAMK.vc[1] += (ny - CAMK.vc[1]) * k; CAMK.vc[2] += (nz - CAMK.vc[2]) * k;
     CAMP[0] = CAMK.vc[0]; CAMP[1] = Math.max(CAMK.vc[1], Math.max(getH(CAMK.vc[0], CAMK.vc[2]), 0) + .5); CAMP[2] = CAMK.vc[2]; }
   else if (e.pose && !e.inBus) { const tx = e.x, ty = e.y + 1.35, tz = e.z; let len = 3.6; ray(tx, ty, tz, -d[0], -d[1], -d[2], len + .4, e, false); if (HIT.type && HIT.type !== 4) len = Math.max(1, HIT.t - .3); CAMK.vc = null; CAMP[0] = tx - d[0] * len; CAMP[1] = Math.max(ty - d[1] * len, Math.max(getH(tx - d[0] * len, tz - d[2] * len), 0) + .4); CAMP[2] = tz - d[2] * len; }
   else if (e.inBus) { CAMK.vc = null; CAMP[0] = BUS.x - d[0] * 28; CAMP[1] = BUS.y + 5 - d[1] * 28; CAMP[2] = BUS.z - d[2] * 28; }
@@ -2944,7 +2946,7 @@ function frame(now) {
     CHUM -= dt; if (CHUM <= 0 && PLAYER.alive) { CHUM = 2.4; let bc = null, bd = 9; for (const c of CHESTS_L) { if (c.open) continue; const d = Math.hypot(c.x - PLAYER.x, c.z - PLAYER.z); if (d < bd && Math.abs(c.y - PLAYER.y) < 6) { bd = d; bc = c; } }  }
     for (const s of STEAM) if (Math.abs(s[0] - R.cam[0]) < 90 && Math.abs(s[2] - R.cam[2]) < 90 && rnd() < dt * 9) spawnP(s[0] + rr(-1.5, 1.5) * (s[3] ? .2 : 1), s[1], s[2] + rr(-1.5, 1.5) * (s[3] ? .2 : 1), rr(-.2, .2), rr(.6, 1.3), rr(-.2, .2), rr(2, 3.5), .5, .8, s[3] ? .35 : 1, s[3] ? .35 : 1, s[3] ? .36 : 1, s[3] ? .5 : .28, 0, 0);
     if (PLAYER.bike) { RUMT = (RUMT || 0) - dt; if (RUMT <= 0) { RUMT = .1; rumble(130, 0, Math.min(.45, .08 + Math.abs(PLAYER.bike.speed) * .014)); } }
-    if (ENGINE) { const b = PLAYER.bike; ENGINE.g.gain.value = b ? .06 + Math.min(.08, Math.abs(b.speed) * .004) : 0; if (b) ENGINE.o.frequency.value = (b.boat ? 38 + Math.abs(b.speed) * 3.2 : 52 + (Math.abs(b.speed) % 11) * 9 + Math.abs(b.speed) * 3) * (1 + Math.sin(R.time * 31) * .03); }
+    if (typeof vehTick === 'function') { vehTick(dt); vehAudio(dt); } else if (ENGINE) { const b = PLAYER.bike; ENGINE.g.gain.value = b ? .06 + Math.min(.08, Math.abs(b.speed) * .004) : 0; if (b) ENGINE.o.frequency.value = (b.boat ? 38 + Math.abs(b.speed) * 3.2 : 52 + (Math.abs(b.speed) % 11) * 9 + Math.abs(b.speed) * 3) * (1 + Math.sin(R.time * 31) * .03); }
     updateCamera(dt); specCam(dt);
     // auto quality
     if (QMODE === 0 && MATCH_T > 4) { FACC += dt; FN++; if (FN >= 90) { const avg = FACC / FN * 1000; FACC = 0; FN = 0; if (avg > 25 && QSTEP < 4) { QSTEP++; if (QSTEP === 1) Q.scale *= .8; else if (QSTEP === 2) { Q.shadows = false; } else if (QSTEP === 3) { Q.lod = 70; Q.scale *= .8; } else Q.grass = false; } } }
