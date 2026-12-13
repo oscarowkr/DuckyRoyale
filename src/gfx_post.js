@@ -22,7 +22,6 @@ function fxProgs() { if (FXP) return FXP; const H = '#version 300 es\nprecision 
       float lin(float d){float z=d*2.-1.;return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-z*(uNF.y-uNF.x));}
       float h12(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
       void main(){vec3 c=texture(uC,vU).rgb;float d=texture(uD,vU).r;float z=lin(d);
-        if(d>=.99999){vec3 a=c*.2;float wsum=.2;for(int i=0;i<12;i++){float an=float(i)*2.3999;float rr=1.2+float(i)*.32;vec2 q=vU+vec2(cos(an),sin(an))*rr*uPx*1.6;float sk=step(.99999,texture(uD,q).r);a+=texture(uC,q).rgb*sk;wsum+=sk;}c=a/wsum;}
         // screen-space AO (8 taps, depth-scaled radius)
         float ao=1.;if(uAO>0.&&d<.99999){float r=clamp(16./z,1.5,22.);float occ=0.;float a0=h12(vU*917.)*6.283;
           for(int i=0;i<8;i++){float a=a0+float(i)*2.3999;float rr=r*(.35+.65*fract(float(i)*.618+.1));vec2 q=vU+vec2(cos(a),sin(a))*rr*uPx;float zs=lin(texture(uD,q).r);float dz=z-zs;occ+=smoothstep(.06,.6,dz)*(1.-smoothstep(1.2,3.5,dz));}
@@ -58,5 +57,5 @@ function fxEnd() { const P2 = fxProgs(); gl.disable(gl.DEPTH_TEST); gl.disable(g
   const X2 = m[0] * cx + m[4] * cy + m[8] * cz + m[12], Y2 = m[1] * cx + m[5] * cy + m[9] * cz + m[13], W2 = m[3] * cx + m[7] * cy + m[11] * cz + m[15];
   let vis = 0, sx = .5, sy = .5; if (W2 > 0) { sx = X2 / W2 * .5 + .5; sy = Y2 / W2 * .5 + .5; const off = Math.max(Math.abs(sx - .5), Math.abs(sy - .5)); vis = Math.max(0, 1 - Math.max(0, off - .5) * 2) * Math.min(1, Math.max(0, s[1] + .05) * 6); }
   gl.uniform2f(C.u.uSun, sx, sy); gl.uniform1f(C.u.uSunVis, vis); const sc = R.sunCol || [1, .9, .7]; gl.uniform3f(C.u.uSunCol, sc[0], sc[1], sc[2]);
-  const hi = Q.fx !== 1; gl.uniform1f(C.u.uAO, hi ? 1 : 0); gl.uniform1f(C.u.uBloom, .5); gl.uniform1f(C.u.uRays, hi ? 1 : .6);
+  const hi = Q.fx !== 1 && !FX.mobile; gl.uniform1f(C.u.uAO, hi ? 1 : 0); gl.uniform1f(C.u.uBloom, hi ? .5 : .32); gl.uniform1f(C.u.uRays, hi ? 1 : 0);
   fxDraw(C); gl.activeTexture(gl.TEXTURE0); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); }

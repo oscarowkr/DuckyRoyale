@@ -217,7 +217,7 @@ void main(){int id=gl_InstanceID;vec2 cell=vec2(float(id%${GN}),float(id/${GN}))
  vW=p;vS=uSM*vec4(p,1.);gl_Position=uVP*vec4(p,1.);}`;
 const FS_GRASS = GLSL_COMMON + `in vec3 vW,vC;in vec4 vS;out vec4 o;
 void main(){o=vec4(lit(vC,vec3(0.,1.,0.),vW,shadowAt(vS),0.),1.);}`;
-const CLOUD_STEPS = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform)) ? 10 : 18;
+const CLOUD_STEPS = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform)) ? 12 : 22;
 const VS_SKY = `#version 300 es
 out vec2 vP;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2))*2.-1.;vP=p;gl_Position=vec4(p,.9999,1.);}`;
 const FS_SKY = GLSL_COMMON + `in vec2 vP;out vec4 o;uniform vec3 uF,uR,uU;
@@ -238,7 +238,7 @@ void main(){vec3 d=normalize(uF+uR*vP.x+uU*vP.y);float h=max(d.y,0.);
   c=mix(c,mix(c,lc*1.05+uSunCol*pow(s,6.)*.4,.7),ci*.45*fd);
   // ---- volumetric clouds: raymarch a slab, 4 cloud types from a weather map, sun-lit edges
   float h0=1.,h1=2.3;float dy=max(d.y,.035);float ta=h0/dy,tb=h1/dy;int NS=${CLOUD_STEPS};float ds=(tb-ta)/float(NS);
-  vec3 acc=vec3(0.);float T=1.;float jit=hash(gl_FragCoord.xy+vec2(fract(uTime*7.)*91.,0.))*ds;float ph=mix(.08,1.,pow(s,6.))*1.6+.25;
+  vec3 acc=vec3(0.);float T=1.;float jit=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*ds*.8;float ph=mix(.08,1.,pow(s,6.))*1.6+.25;
   vec3 sunL=normalize(vec3(uSun.x,max(uSun.y,.05),uSun.z));
   for(int i=0;i<${CLOUD_STEPS};i++){float t=ta+jit+float(i)*ds;vec3 p=vec3(d.x*t,(d.y*t-h0)/(h1-h0),d.z*t);float den=cDen(p);
    if(den>.004){float l1=cDen(p+vec3(sunL.x,sunL.y/(h1-h0),sunL.z)*.18)+cDen(p+vec3(sunL.x,sunL.y/(h1-h0),sunL.z)*.45)*.7;

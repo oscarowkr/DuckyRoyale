@@ -342,38 +342,29 @@ body.touch #vit{transform-origin:left top}body.touch .bar{height:18px;margin-top
 @media (max-height:500px) and (orientation:landscape){#bpL{flex-basis:64%;padding-top:4px;padding-bottom:4px}.bpHdr h2{font-size:clamp(18px,6.4vh,30px)!important}.bpHdr small{font-size:10px}.bpSlots{height:52vh}#bpFoot{display:none}#bpTierBox{width:13vh}#bpProg{padding:2px 8px}#bpTrack{padding:3px 5px}#bpCard{bottom:6px;right:2vw}#bpCD{display:none}#bpCN{font-size:clamp(16px,6vh,26px)}}
 @media (orientation:portrait){.bpSlots{height:min(30vh,260px)}#bpL{padding:4px 1.5vw 8px}.btn.bpArr{width:7vw}#bpCols{gap:3px;padding:3px}.bpt span{font-size:clamp(8px,2.4vw,11px)}.bpt span small{display:none}#bpCard{bottom:4px}#bpCD{font-size:12px}}
 
-/* ================= BETA UI THEME — colourful, stylised, tighter on mobile ================= */
-:root{--ink:#0b1033;--y1:#ffe14a;--y2:#ffb300;--p1:#b06bff;--p2:#6a2bd9;--k1:#ff6fb5;--k2:#e0307a;--t1:#3ff0d0;--t2:#0aa7a0;--o1:#ffa04a;--o2:#f05a1a;--g1:#7dff7a;--g2:#1fb84a;--b1:#57c2ff;--b2:#2266e8}
-/* touch controls: smaller, glassy, colour-coded */
-#touch .tb{transform:scale(.84);background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.22),rgba(10,16,51,.55) 70%)!important;border:3px solid var(--rc,#fff)!important;box-shadow:0 0 0 2px rgba(11,16,51,.75),0 0 14px -2px var(--rc,#fff),inset 0 5px 8px -4px rgba(255,255,255,.55)!important;
-  color:#fff;font-weight:900;font-style:italic;letter-spacing:.4px;text-shadow:0 2px 0 rgba(11,16,51,.9),0 0 6px rgba(0,0,0,.4);font-size:11px!important;backdrop-filter:blur(2px)}
-#touch .tb[data-act=fire]{--rc:#ff4d6d;font-size:15px!important}#touch .tb[data-act=ads],#touch .tb[data-act=aim]{--rc:#57c2ff}#touch .tb[data-act=jump]{--rc:#7dff7a}#touch .tb[data-act=build],#touch .tb[data-act=edit]{--rc:#ffa04a}
-#touch .tb[data-act=crouch]{--rc:#b06bff}#touch .tb[data-act=use],#touch .tb[data-act=reload]{--rc:#ffe14a}#touch .tb[data-act=axe],#touch .tb[data-act=pick]{--rc:#3ff0d0}#touch .tb[data-act=inv],#touch .tb[data-act=map],#touch .tb[data-act=emote]{--rc:#ff6fb5;transform:scale(.78)}
-#touch .tb:active,#touch .tb.on{transform:scale(.78);filter:brightness(1.35)}
-/* hotbar */
-#hot .slot{border-radius:12px!important;background:linear-gradient(160deg,rgba(40,56,140,.82),rgba(11,16,51,.85))!important;border:2px solid rgba(255,255,255,.28)!important;box-shadow:0 3px 0 rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.18)!important;transform:skewX(-6deg)}
-#hot .slot.sel,#hot .slot.on,#hot .slot.active{border-color:var(--y1)!important;box-shadow:0 0 0 2px var(--ink),0 0 16px rgba(255,225,74,.65),inset 0 2px 0 rgba(255,255,255,.3)!important;transform:skewX(-6deg) translateY(-4px)}
-/* health / shield: skewed bars with glossy gradients */
-#vit>*{transform:skewX(-12deg);border-radius:6px!important;border:2px solid var(--ink)!important;box-shadow:0 3px 0 rgba(0,0,0,.35)!important;overflow:hidden}
-#bhp i{background:linear-gradient(#b9ff7a,#36c23a 55%,#1f9a2c)!important;box-shadow:inset 0 2px 0 rgba(255,255,255,.5)}
-#bsh i{background:linear-gradient(#9fe6ff,#2b9dff 55%,#1764d8)!important;box-shadow:inset 0 2px 0 rgba(255,255,255,.5)}
-/* chips: compass, timers, stats, weapon name, ammo */
-#stats>*,#wname,#pauseBtn{background:linear-gradient(160deg,rgba(64,40,170,.85),rgba(11,16,51,.85))!important;border:2px solid rgba(255,255,255,.3)!important;border-radius:10px!important;box-shadow:0 3px 0 rgba(0,0,0,.35)!important;transform:skewX(-8deg)}
-#wname{color:var(--y1)!important;font-style:italic;font-weight:900}#ammo{font-style:italic;font-weight:900;text-shadow:0 3px 0 var(--ink),0 0 10px rgba(255,225,74,.35)}
-#comp{background:linear-gradient(90deg,transparent,rgba(11,16,51,.6) 18%,rgba(11,16,51,.6) 82%,transparent)!important;border-radius:6px}
-#banner{font-style:italic;font-weight:900;letter-spacing:1px;text-shadow:0 4px 0 var(--ink),0 0 24px rgba(255,180,0,.45)!important;-webkit-text-stroke:1.5px var(--ink)}
-#mm{border:3px solid #fff!important;box-shadow:0 0 0 3px var(--ink),0 6px 0 rgba(0,0,0,.3)!important;border-radius:16px!important}
-/* lobby: colourful skewed menu buttons */
-#mainBtns .btn{transform:skewX(-7deg);border:3px solid var(--ink)!important;border-radius:12px!important;box-shadow:0 5px 0 var(--ink),inset 0 3px 0 rgba(255,255,255,.45)!important;transition:transform .25s cubic-bezier(.3,1.7,.5,1),filter .2s}
-#mainBtns .btn:hover,#mainBtns .btn:focus,#mainBtns .btn.nav{transform:skewX(-7deg) translateY(-3px) scale(1.03);filter:brightness(1.1)}
-#lockB{background:linear-gradient(var(--p1),var(--p2))!important}#bpB{background:linear-gradient(var(--k1),var(--k2))!important}#testB{background:linear-gradient(var(--t1),var(--t2))!important}#explB{background:linear-gradient(var(--o1),var(--o2))!important}#frB{background:linear-gradient(var(--g1),var(--g2))!important}
-#mainBtns .btn,#mainBtns .btn *{color:#fff!important;text-shadow:0 2px 0 rgba(11,16,51,.75)}
-#play{background:linear-gradient(var(--y1),var(--y2))!important;transform:skewX(-7deg)!important;border:3px solid var(--ink)!important;box-shadow:0 6px 0 var(--ink),0 0 30px rgba(255,200,0,.45),inset 0 4px 0 rgba(255,255,255,.6)!important;border-radius:14px!important}
-#play,#play *{color:var(--ink)!important;font-style:italic}
-#topbar .btn,#pchip{transform:skewX(-8deg);border-radius:10px!important;border:2px solid var(--ink)!important;box-shadow:0 3px 0 var(--ink)!important;background:linear-gradient(#5a7bff,#2c3fc4)!important}
-#ssn{background:linear-gradient(90deg,#ff6fb5,#ffa04a)!important;color:#fff!important;border:3px solid var(--ink)!important;transform:skewX(-8deg);box-shadow:0 4px 0 var(--ink)!important}
-/* phones: tighter */
-@media (max-height:500px){#hot .slot{width:44px!important;height:44px!important}#vit{width:150px!important}#mainBtns .btn:not(#play){font-size:clamp(11px,3.4vh,16px)!important}#stats{top:168px!important;left:12px!important;right:auto!important;bottom:auto!important}#mm{width:96px!important;height:96px!important}#touch .tb{transform:scale(.78)}}
+
+/* ================= BETA UI: lobby colour, slim HUD ================= */
+:root{--ink:#0b1033}
+#mainBtns .btn{border-radius:12px!important;box-shadow:0 4px 0 rgba(11,16,51,.55),inset 0 2px 0 rgba(255,255,255,.35)!important;transition:transform .25s cubic-bezier(.3,1.7,.5,1),filter .2s}
+#mainBtns .btn:hover,#mainBtns .btn:focus{transform:translateY(-2px) scale(1.02);filter:brightness(1.08)}
+#lockB{background:linear-gradient(#9d6bff,#6a34d6)!important}#bpB{background:linear-gradient(#ff7ab8,#d8367c)!important}#testB{background:linear-gradient(#36d6c0,#13958f)!important}#explB{background:linear-gradient(#ffa24e,#e45f1e)!important}#frB{background:linear-gradient(#6fe06a,#25a748)!important}
+#mainBtns .btn:not(#play),#mainBtns .btn:not(#play) *{color:#fff!important;text-shadow:0 1px 0 rgba(11,16,51,.6)}
+#ssn{background:linear-gradient(90deg,#ff7ab8,#ffa24e)!important;color:#fff!important}
+/* --- slim HUD --- */
+#hud,#touch{font-style:normal}
+#touch .tb{transform:scale(.74);background:rgba(10,14,40,.32)!important;border:2px solid rgba(255,255,255,.55)!important;box-shadow:none!important;color:#fff;font-weight:700;font-size:10px!important;letter-spacing:.6px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+#touch .tb[data-act=fire]{border-color:rgba(255,90,110,.85)!important;font-size:12px!important}#touch .tb[data-act=ads]{border-color:rgba(110,190,255,.85)!important}#touch .tb[data-act=jump]{border-color:rgba(130,240,130,.85)!important}#touch .tb[data-act=build]{border-color:rgba(255,170,90,.85)!important}
+#touch .tb[data-act=inv],#touch .tb[data-act=map],#touch .tb[data-act=emote]{transform:scale(.62)}
+#touch .tb:active{transform:scale(.68);background:rgba(255,255,255,.25)!important}
+#hot .slot{border-radius:9px!important;background:rgba(10,14,40,.45)!important;border:1.5px solid rgba(255,255,255,.25)!important;box-shadow:none!important}
+#hot .slot.sel,#hot .slot.on,#hot .slot.active{border-color:#ffd84a!important;box-shadow:0 0 0 1px rgba(0,0,0,.4)!important;transform:translateY(-2px)}
+#bhp i{background:linear-gradient(#9cf06a,#3fbf3a)!important}#bsh i{background:linear-gradient(#8fd8ff,#2f8fff)!important}
+#ammo{text-shadow:0 2px 4px rgba(0,0,0,.55)!important;-webkit-text-stroke:0!important}
+@media (max-height:520px){
+ #vit,#mats,#ammo,#hot,#wname,#stats,#comp,#mm,#pauseBtn,#feed,#prompt,#exitT,#team{zoom:.74}
+ #banner{zoom:.7}
+ #stats{top:auto!important;left:auto!important;right:auto!important;bottom:auto!important}
+}
 </style></head><body>
 <canvas id="gl"></canvas>
 <div id="hud">
@@ -656,7 +647,7 @@ void main(){int id=gl_InstanceID;vec2 cell=vec2(float(id%${GN}),float(id/${GN}))
  vW=p;vS=uSM*vec4(p,1.);gl_Position=uVP*vec4(p,1.);}`;
 const FS_GRASS = GLSL_COMMON + `in vec3 vW,vC;in vec4 vS;out vec4 o;
 void main(){o=vec4(lit(vC,vec3(0.,1.,0.),vW,shadowAt(vS),0.),1.);}`;
-const CLOUD_STEPS = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform)) ? 10 : 18;
+const CLOUD_STEPS = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform)) ? 12 : 22;
 const VS_SKY = `#version 300 es
 out vec2 vP;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2))*2.-1.;vP=p;gl_Position=vec4(p,.9999,1.);}`;
 const FS_SKY = GLSL_COMMON + `in vec2 vP;out vec4 o;uniform vec3 uF,uR,uU;
@@ -677,7 +668,7 @@ void main(){vec3 d=normalize(uF+uR*vP.x+uU*vP.y);float h=max(d.y,0.);
   c=mix(c,mix(c,lc*1.05+uSunCol*pow(s,6.)*.4,.7),ci*.45*fd);
   // ---- volumetric clouds: raymarch a slab, 4 cloud types from a weather map, sun-lit edges
   float h0=1.,h1=2.3;float dy=max(d.y,.035);float ta=h0/dy,tb=h1/dy;int NS=${CLOUD_STEPS};float ds=(tb-ta)/float(NS);
-  vec3 acc=vec3(0.);float T=1.;float jit=hash(gl_FragCoord.xy+vec2(fract(uTime*7.)*91.,0.))*ds;float ph=mix(.08,1.,pow(s,6.))*1.6+.25;
+  vec3 acc=vec3(0.);float T=1.;float jit=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*ds*.8;float ph=mix(.08,1.,pow(s,6.))*1.6+.25;
   vec3 sunL=normalize(vec3(uSun.x,max(uSun.y,.05),uSun.z));
   for(int i=0;i<${CLOUD_STEPS};i++){float t=ta+jit+float(i)*ds;vec3 p=vec3(d.x*t,(d.y*t-h0)/(h1-h0),d.z*t);float den=cDen(p);
    if(den>.004){float l1=cDen(p+vec3(sunL.x,sunL.y/(h1-h0),sunL.z)*.18)+cDen(p+vec3(sunL.x,sunL.y/(h1-h0),sunL.z)*.45)*.7;
@@ -4451,7 +4442,6 @@ function fxProgs() { if (FXP) return FXP; const H = '#version 300 es\nprecision 
       float lin(float d){float z=d*2.-1.;return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-z*(uNF.y-uNF.x));}
       float h12(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
       void main(){vec3 c=texture(uC,vU).rgb;float d=texture(uD,vU).r;float z=lin(d);
-        if(d>=.99999){vec3 a=c*.2;float wsum=.2;for(int i=0;i<12;i++){float an=float(i)*2.3999;float rr=1.2+float(i)*.32;vec2 q=vU+vec2(cos(an),sin(an))*rr*uPx*1.6;float sk=step(.99999,texture(uD,q).r);a+=texture(uC,q).rgb*sk;wsum+=sk;}c=a/wsum;}
         // screen-space AO (8 taps, depth-scaled radius)
         float ao=1.;if(uAO>0.&&d<.99999){float r=clamp(16./z,1.5,22.);float occ=0.;float a0=h12(vU*917.)*6.283;
           for(int i=0;i<8;i++){float a=a0+float(i)*2.3999;float rr=r*(.35+.65*fract(float(i)*.618+.1));vec2 q=vU+vec2(cos(a),sin(a))*rr*uPx;float zs=lin(texture(uD,q).r);float dz=z-zs;occ+=smoothstep(.06,.6,dz)*(1.-smoothstep(1.2,3.5,dz));}
@@ -4487,7 +4477,7 @@ function fxEnd() { const P2 = fxProgs(); gl.disable(gl.DEPTH_TEST); gl.disable(g
   const X2 = m[0] * cx + m[4] * cy + m[8] * cz + m[12], Y2 = m[1] * cx + m[5] * cy + m[9] * cz + m[13], W2 = m[3] * cx + m[7] * cy + m[11] * cz + m[15];
   let vis = 0, sx = .5, sy = .5; if (W2 > 0) { sx = X2 / W2 * .5 + .5; sy = Y2 / W2 * .5 + .5; const off = Math.max(Math.abs(sx - .5), Math.abs(sy - .5)); vis = Math.max(0, 1 - Math.max(0, off - .5) * 2) * Math.min(1, Math.max(0, s[1] + .05) * 6); }
   gl.uniform2f(C.u.uSun, sx, sy); gl.uniform1f(C.u.uSunVis, vis); const sc = R.sunCol || [1, .9, .7]; gl.uniform3f(C.u.uSunCol, sc[0], sc[1], sc[2]);
-  const hi = Q.fx !== 1; gl.uniform1f(C.u.uAO, hi ? 1 : 0); gl.uniform1f(C.u.uBloom, .5); gl.uniform1f(C.u.uRays, hi ? 1 : .6);
+  const hi = Q.fx !== 1 && !FX.mobile; gl.uniform1f(C.u.uAO, hi ? 1 : 0); gl.uniform1f(C.u.uBloom, hi ? .5 : .32); gl.uniform1f(C.u.uRays, hi ? 1 : 0);
   fxDraw(C); gl.activeTexture(gl.TEXTURE0); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); }
 
 // ===== BETA: new Spawn Island — "Duck Harbour" =====
