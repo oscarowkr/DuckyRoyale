@@ -25,7 +25,7 @@ function fxProgs() { if (FXP) return FXP; const H = '#version 300 es\nprecision 
         // screen-space AO (8 taps, depth-scaled radius)
         float ao=1.;if(uAO>0.&&d<.99999){float r=clamp(16./z,1.5,22.);float occ=0.;float a0=h12(vU*917.)*6.283;
           for(int i=0;i<8;i++){float a=a0+float(i)*2.3999;float rr=r*(.35+.65*fract(float(i)*.618+.1));vec2 q=vU+vec2(cos(a),sin(a))*rr*uPx;float zs=lin(texture(uD,q).r);float dz=z-zs;occ+=smoothstep(.06,.6,dz)*(1.-smoothstep(1.2,3.5,dz));}
-          ao=1.-occ/8.*.55*uAO;}
+          ao=1.-occ/8.*.75*uAO;}
         c*=ao;
         // bloom
         vec3 b=texture(uB,vU).rgb;c+=b*uBloom;
@@ -33,7 +33,7 @@ function fxProgs() { if (FXP) return FXP; const H = '#version 300 es\nprecision 
         if(uRays>0.&&uSunVis>0.){vec2 dl=(uSun-vU)/14.;vec2 q=vU;float il=0.,w=1.;for(int i=0;i<14;i++){q+=dl;il+=texture(uQ,q).a*w;w*=.93;}
           float fall=exp(-length((uSun-vU)*vec2(uPx.y/uPx.x,1.))*1.6);c+=uSunCol*il/14.*fall*uSunVis*uRays*.85;}
         // grade: gentle filmic shoulder, lift saturation a touch, warm highlights / cool shadows, vignette
-        float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.06);c+=vec3(.012,.004,-.01)*smoothstep(.45,1.,l)+vec3(-.006,0.,.012)*(1.-smoothstep(0.,.35,l));
+        float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.12);c+=vec3(.012,.004,-.01)*smoothstep(.45,1.,l)+vec3(-.006,0.,.012)*(1.-smoothstep(0.,.35,l));
         c=c/(1.+max(c-1.,0.)*.8);vec2 v=vU-.5;c*=1.-.32*pow(dot(v,v)*1.75,1.5);
         c+=(h12(vU*vec2(1931.,1213.))-.5)/255.;o=vec4(c,1.);}`)
   }; return FXP; }
@@ -57,5 +57,5 @@ function fxEnd() { const P2 = fxProgs(); gl.disable(gl.DEPTH_TEST); gl.disable(g
   const X2 = m[0] * cx + m[4] * cy + m[8] * cz + m[12], Y2 = m[1] * cx + m[5] * cy + m[9] * cz + m[13], W2 = m[3] * cx + m[7] * cy + m[11] * cz + m[15];
   let vis = 0, sx = .5, sy = .5; if (W2 > 0) { sx = X2 / W2 * .5 + .5; sy = Y2 / W2 * .5 + .5; const off = Math.max(Math.abs(sx - .5), Math.abs(sy - .5)); vis = Math.max(0, 1 - Math.max(0, off - .5) * 2) * Math.min(1, Math.max(0, s[1] + .05) * 6); }
   gl.uniform2f(C.u.uSun, sx, sy); gl.uniform1f(C.u.uSunVis, vis); const sc = R.sunCol || [1, .9, .7]; gl.uniform3f(C.u.uSunCol, sc[0], sc[1], sc[2]);
-  const hi = Q.fx !== 1; gl.uniform1f(C.u.uAO, hi ? 1 : 0); gl.uniform1f(C.u.uBloom, .4); gl.uniform1f(C.u.uRays, hi ? 1 : .6);
+  const hi = Q.fx !== 1; gl.uniform1f(C.u.uAO, hi ? 1 : 0); gl.uniform1f(C.u.uBloom, .5); gl.uniform1f(C.u.uRays, hi ? 1 : .6);
   fxDraw(C); gl.activeTexture(gl.TEXTURE0); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); }
