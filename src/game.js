@@ -12,7 +12,7 @@ const MAPW = [13, -46]; // map images are centred on the island, not the world s
 const cv = document.getElementById('gl');
 const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 const gl = cv.getContext('webgl2', { antialias: !IS_TOUCH, alpha: false, powerPreference: 'high-performance' });
-const Q = { shadows: true, scale: IS_TOUCH ? 0.8 : 1, grass: true, shRes: IS_TOUCH ? 1024 : 2048, lod: IS_TOUCH ? 110 : 170 };
+const Q = { shadows: true, scale: 1, grass: true, shRes: IS_TOUCH ? 1024 : 2048, lod: IS_TOUCH ? 110 : 170 };
 const WS = 768, CS = 3, NV = 257;
 
 const M4 = {
@@ -55,9 +55,10 @@ float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract
 float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;mat2 m=mat2(.8,.6,-.6,.8);for(int i=0;i<4;i++){s+=a*vnoise(p);p=m*p*2.03+vec2(17.1,5.3);a*=.5;}return s;}
 float shadowAt(vec4 s){if(uShOn<.5)return 1.;vec3 p=s.xyz*.5+.5;if(p.x<0.||p.y<0.||p.x>1.||p.y>1.||p.z>1.)return 1.;
- float b=.0016,t=1.15/float(textureSize(uSh,0).x),r=0.;float an=hash(gl_FragCoord.xy)*6.283;mat2 R2=mat2(cos(an),sin(an),-sin(an),cos(an));
- r+=texture(uSh,vec3(p.xy+R2*vec2(-.94,-.4)*t,p.z-b));r+=texture(uSh,vec3(p.xy+R2*vec2(.95,-.77)*t,p.z-b));r+=texture(uSh,vec3(p.xy+R2*vec2(-.1,-.93)*t,p.z-b));r+=texture(uSh,vec3(p.xy+R2*vec2(.34,.29)*t,p.z-b));
- r+=texture(uSh,vec3(p.xy+R2*vec2(-.82,.54)*t,p.z-b));r+=texture(uSh,vec3(p.xy+R2*vec2(.54,.91)*t,p.z-b));r+=texture(uSh,vec3(p.xy+R2*vec2(-.25,.15)*t*.5,p.z-b));r+=texture(uSh,vec3(p.xy+R2*vec2(.9,.08)*t,p.z-b));r*=.125;
+ float b=.0018,t=1.9/float(textureSize(uSh,0).x),r=0.;
+ for(int i=0;i<8;i++){float a=float(i)*.7854+.39;r+=texture(uSh,vec3(p.xy+vec2(cos(a),sin(a))*t,p.z-b));}
+ for(int i=0;i<4;i++){float a=float(i)*1.5708;r+=texture(uSh,vec3(p.xy+vec2(cos(a),sin(a))*t*.45,p.z-b))*1.5;}
+ r/=14.;
  vec2 e=abs(p.xy-.5)*2.;return mix(r,1.,smoothstep(.8,1.,max(e.x,e.y)));}
 uniform sampler2D uCl;
 float cloudN(vec2 q){vec2 w=texture(uCl,q*.43+vec2(.37,.11)).gb-.5;q+=w*.09;return texture(uCl,q).r*.7+texture(uCl,q*2.9+vec2(.3,.7)-uTime*.0009).g*.3;}
@@ -116,15 +117,15 @@ float matPat(float id,vec3 w,vec3 n,inout vec3 c){
   m=(.70+.38*f.y)*(.86+.26*hash(floor(b)+row))*(.75+.25*smoothstep(0.,.07,f.x));}
  else if(id<6.5){vec2 b=vec2(uv.x/1.1,uv.y/.55);float row=floor(b.y);b.x+=mod(row,2.)*.5;vec2 f=fract(b);float mo=smoothstep(0.,.04,f.x)*smoothstep(0.,.07,f.y);
   m=(.70+.30*mo)*(.86+.22*hash(floor(b)+row*.7))*(.92+.16*vnoise(uv*9.));}
- else if(id<7.5){m=.90+.14*vnoise(uv*5.)+.07*vnoise(uv*27.);}
+ else if(id<7.5){m=.92+.12*vnoise(uv*2.5)+.05*vnoise(uv*9.);}
  else if(id<8.5){vec2 q=w.xz*2.+w.y*vec2(.7,1.1);float g=vnoise(vec2(q.x*9.,q.y*3.))*.55+vnoise(q*19.)*.45;m=.60+.80*g;}
  else{float g=abs(vnoise(uv*1.1)*2.-1.);float h2=vnoise(uv*4.)*.5+vnoise(uv*13.)*.5;m=(.76+.3*h2)*(.84+.24*vnoise(vec2(uv.x*1.6,uv.y*.25)))*mix(.8,1.,smoothstep(0.,.04,g));}
  return m;}
 void main(){lodDither(vW);vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;float e=vE*127.;float em=step(110.,e);vec3 c=vC;
  float id=floor(e/8.+.5);if(uCovPass>.5&&(abs(id-3.)<.5||abs(id-4.)<.5||abs(id-8.)<.5||abs(id-9.)<.5))discard;
- if(em<.5){float dd=distance(vW,uCam);float k=1.-smoothstep(130.,330.,dd);vec3 c2=c;float m=matPat(id,vW,n,c2);c=mix(c,c2*m,k);
+ if(em<.5){float dd=distance(vW,uCam);float fw=length(dFdx(vW))+length(dFdy(vW));float k=(1.-smoothstep(130.,330.,dd))*(1.-.65*smoothstep(.03,.16,fw));vec3 c2=c;float m=matPat(id,vW,n,c2);c=mix(c,c2*m,k);
   vec3 dpx=dFdx(vW),dpy=dFdy(vW);float hx=dFdx(m),hy=dFdy(m);vec3 r1=cross(dpy,n),r2=cross(n,dpx);float det=dot(dpx,r1);
-  if(abs(det)>1e-8){vec3 gr=(hx*r1+hy*r2)/det;float gl2=length(gr);gr*=min(1.,1.6/max(gl2,1e-4));n=normalize(n-gr*.09*k*(1.-smoothstep(30.,110.,dd)));}}
+  if(abs(det)>1e-8){vec3 gr=(hx*r1+hy*r2)/det;float gl2=length(gr);gr*=min(1.,1.6/max(gl2,1e-4));n=normalize(n-gr*.09*k*(1.-smoothstep(30.,110.,dd))*(1.-smoothstep(.012,.045,fw)));}}
  if(em<.5&&(abs(id-4.)<.5||abs(id-8.)<.5)){float sh=shadowAt(vS);vec3 v=normalize(uCam-vW);float nd=dot(n,uSun);float wr=clamp((nd+.5)/1.5,0.,1.)*sh;
   vec3 al=mix(c*vec3(.92,.98,1.05),c*vec3(1.08,1.06,.86),wr);vec3 amb=mix(uGndA,uSkyA,n.y*.5+.5)*(.95+.2*n.y);
   o=vec4(grade(fogStorm(leafLit(c,n,vW,sh),vW)),1.);return;}
