@@ -101,7 +101,7 @@ function mkEngine() { if (!AC || !NOISE) return null; try {
   const ws2 = AC.createBufferSource(); ws2.buffer = NOISE; ws2.loop = true; const wl = AC.createBiquadFilter(); wl.type = 'lowpass'; wl.frequency.value = 520; const wg = AC.createGain(); wg.gain.value = 0; ws2.connect(wl); wl.connect(wg); wg.connect(MASTER);
   for (const o of [o1, o2, o3, lfo, ns, ws2]) o.start(); return { out, lp, o1, o2, o3, lfo, ld, nb, ng, wg, rpm: 1100, gear: 1 }; } catch (e) { return null; } }
 const GEARS = [0, 6.5, 11.5, 16.5, 21.5, 30];
-function engVoice(E, b, vol, dt) {
+function engVoice(E, b, vol, dt, pm) { pm = pm || 1;
   if (AC.state === 'suspended') try { AC.resume(); } catch (e) { }
   const t = AC.currentTime, s = Math.abs(b.speed || 0), thr = Math.max(0, b.thr || 0), sm = (p, v, k) => p.setTargetAtTime(v, t, k || .04);
   if (!b.boat) {
@@ -109,11 +109,11 @@ function engVoice(E, b, vol, dt) {
     const lo = GEARS[g - 1], hi = GEARS[g], fr = Math.min(1, Math.max(0, (s - lo) / (hi - lo))), air = !b.onGround && b.rider;
     let tr = s < .5 ? 1150 + thr * 2600 : 2400 + fr * 6400 + thr * 500; if (air) tr = 7000 + thr * 2500; if (b.fl) tr = 1300 + thr * 3200;
     E.shift = Math.max(0, (E.shift || 0) - dt); if (E.shift > 0) tr *= .72; E.rpm += (tr - E.rpm) * Math.min(1, dt * (tr > E.rpm ? 7 : 4));
-    const f = E.rpm / 30; sm(E.o1.frequency, f); sm(E.o2.frequency, f * 1.007); sm(E.o3.frequency, f * .5); sm(E.lfo.frequency, f * .25); sm(E.ld.gain, .45 - thr * .15);
+    const f = E.rpm / 30 * pm; sm(E.o1.frequency, f); sm(E.o2.frequency, f * 1.007); sm(E.o3.frequency, f * .5); sm(E.lfo.frequency, f * .25); sm(E.ld.gain, .45 - thr * .15);
     sm(E.lp.frequency, 900 + E.rpm * .3 + thr * 1600); sm(E.nb.frequency, 600 + E.rpm * .18); sm(E.ng.gain, vol * (.05 + thr * .12)); sm(E.out.gain, vol * (.5 + thr * .45) * (E.shift > 0 ? .55 : 1)); sm(E.wg.gain, b.fl ? vol * .5 : 0);
   } else {
     const wet = getH(b.x, b.z) < -.3, tr = 900 + Math.min(1, s / 42) * 4800 + thr * 1400; E.rpm += (tr - E.rpm) * Math.min(1, dt * 3.5);
-    const f = E.rpm / 25; sm(E.o1.frequency, f); sm(E.o2.frequency, f * 1.5); sm(E.o3.frequency, f * .5); sm(E.lfo.frequency, f * .5); sm(E.ld.gain, .3);
+    const f = E.rpm / 25 * pm; sm(E.o1.frequency, f); sm(E.o2.frequency, f * 1.5); sm(E.o3.frequency, f * .5); sm(E.lfo.frequency, f * .5); sm(E.ld.gain, .3);
     sm(E.lp.frequency, 900 + E.rpm * .3 + thr * 1200); sm(E.nb.frequency, 1400 + E.rpm * .2); sm(E.ng.gain, vol * (.04 + thr * .06)); sm(E.out.gain, vol * (.38 + thr * .3)); sm(E.wg.gain, wet ? vol * Math.min(1.1, .25 + s * .03) : 0);
     if (wet && s > 10 && rnd() < dt * s * .12) noise(220 + rnd() * 200, 1.2, .12, vol * .25, 'lowpass');
   } }
@@ -124,7 +124,7 @@ function vehAudio(dt) {
   const pb = PLAYER && PLAYER.alive ? PLAYER.bike : null, mute = 1;
   if (pb) engVoice(ENGV.me, pb, .3 * mute, dt); else { ENGV.me.out.gain.setTargetAtTime(0, AC.currentTime, .08); ENGV.me.ng.gain.setTargetAtTime(0, AC.currentTime, .08); ENGV.me.wg.gain.setTargetAtTime(0, AC.currentTime, .08); }
   let nb = null, nd = 70; for (const b of BIKES_L) if (b !== pb && b.rider && !b.sunk) { const dd = Math.hypot(b.x - R.cam[0], b.z - R.cam[2]); if (dd < nd) { nd = dd; nb = b; } }
-  if (nb) engVoice(ENGV.oth, nb, .35 * mute / (1 + nd / 9), dt); else { ENGV.oth.out.gain.setTargetAtTime(0, AC.currentTime, .1); ENGV.oth.ng.gain.setTargetAtTime(0, AC.currentTime, .1); ENGV.oth.wg.gain.setTargetAtTime(0, AC.currentTime, .1); }
+  if (nb) { const ux = (R.cam[0] - nb.x) / (nd || 1), uz = (R.cam[2] - nb.z) / (nd || 1), vr = (nb.vx || 0) * ux + (nb.vz || 0) * uz, dop = Math.min(1.2, Math.max(.84, 343 / (343 - vr * 3))); ENGV.dop = (ENGV.dop || 1) + (dop - (ENGV.dop || 1)) * Math.min(1, dt * 6); engVoice(ENGV.oth, nb, .35 * mute / (1 + nd / 9), dt, ENGV.dop); } else { ENGV.oth.out.gain.setTargetAtTime(0, AC.currentTime, .1); ENGV.oth.ng.gain.setTargetAtTime(0, AC.currentTime, .1); ENGV.oth.wg.gain.setTargetAtTime(0, AC.currentTime, .1); }
 }
 function vehTick(dt) {
   for (const b of BIKES_L) { if (!b.home) b.home = [b.x, b.z, b.yaw, b.y];
