@@ -51,7 +51,7 @@ const GLSL_COMMON = `#version 300 es
 precision highp float;
 uniform vec3 uSun,uSunCol,uSkyA,uGndA,uFog,uCam;uniform float uFogD,uShOn,uTime;uniform vec4 uStorm;uniform vec3 uZen;
 uniform highp sampler2DShadow uSh;
-float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float hash(vec2 p){p=mod(p,289.);p=fract(p*vec2(.1031,.1030)+vec2(.37,.11));p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;mat2 m=mat2(.8,.6,-.6,.8);for(int i=0;i<4;i++){s+=a*vnoise(p);p=m*p*2.03+vec2(17.1,5.3);a*=.5;}return s;}
 float shadowAt(vec4 s){if(uShOn<.5)return 1.;vec3 p=s.xyz*.5+.5;if(p.x<0.||p.y<0.||p.x>1.||p.y>1.||p.z>1.)return 1.;
@@ -61,7 +61,7 @@ float shadowAt(vec4 s){if(uShOn<.5)return 1.;vec3 p=s.xyz*.5+.5;if(p.x<0.||p.y<0
  r/=14.;
  vec2 e=abs(p.xy-.5)*2.;return mix(r,1.,smoothstep(.8,1.,max(e.x,e.y)));}
 uniform sampler2D uCl;
-float cloudN(vec2 q){vec2 w=texture(uCl,q*.43+vec2(.37,.11)).gb-.5;q+=w*.09;return texture(uCl,q).r*.7+texture(uCl,q*2.9+vec2(.3,.7)-uTime*.0009).g*.3;}
+float cloudN(vec2 q){q=mod(q,32.);vec2 w=texture(uCl,q*.43+vec2(.37,.11)).gb-.5;q+=w*.09;return texture(uCl,q).r*.7+texture(uCl,q*2.9+vec2(.3,.7)-uTime*.0009).g*.3;}
 float cloudSh(vec3 w){vec2 q=(w.xz+uSun.xz/max(uSun.y,.25)*(420.-w.y))*.00045+uTime*vec2(.0022,.001);return 1.-smoothstep(.5,.8,cloudN(q))*.5;}
 uniform float uLodM,uLodD,uLodB; void lodDither(vec3 w){if(uLodM<.5)return;float d=length(w.xz-uCam.xz);float th=uLodD+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*uLodB;if(uLodM<1.5){if(d>th)discard;}else if(d<th)discard;}
 vec3 grade(vec3 c){c=max(c,0.);vec3 k=max(c-.8,0.);c=min(c,.8)+k/(1.+k*2.5);float l=dot(c,vec3(.299,.587,.114));c=max(mix(vec3(l),c,1.14),0.);
@@ -203,7 +203,7 @@ const GN = 150, GSP = 0.5;
 const VS_GRASS = `#version 300 es
 uniform mat4 uVP,uSM;uniform vec3 uCam;uniform float uTime;uniform sampler2D uH,uMap,uMask;
 out vec3 vW,vC;out vec4 vS;
-float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float hash(vec2 p){p=mod(p,289.);p=fract(p*vec2(.1031,.1030)+vec2(.37,.11));p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 void main(){int id=gl_InstanceID;vec2 cell=vec2(float(id%${GN}),float(id/${GN}))-${(GN / 2).toFixed(1)};
  vec2 wc=floor(uCam.xz/${GSP})+cell;float h1=hash(wc),h2=hash(wc+7.7),h3=hash(wc+3.1);
  vec2 base=(wc+vec2(h1,h2))*${GSP};
@@ -226,7 +226,7 @@ void main(){int id=gl_InstanceID;vec2 cell=vec2(float(id%${GN}),float(id/${GN}))
  vW=p;vS=uSM*vec4(p,1.);gl_Position=uVP*vec4(p,1.);}`;
 const FS_GRASS = GLSL_COMMON + `in vec3 vW,vC;in vec4 vS;out vec4 o;
 void main(){o=vec4(lit(vC,vec3(0.,1.,0.),vW,shadowAt(vS),0.),1.);}`;
-const CLOUD_STEPS = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform)) ? 12 : 22;
+const CLOUD_STEPS = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform)) ? 16 : 24;
 const VS_SKY = `#version 300 es
 out vec2 vP;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2))*2.-1.;vP=p;gl_Position=vec4(p,.9999,1.);}`;
 const FS_SKY = GLSL_COMMON + `in vec2 vP;out vec4 o;uniform vec3 uF,uR,uU;
@@ -247,7 +247,7 @@ void main(){vec3 d=normalize(uF+uR*vP.x+uU*vP.y);float h=max(d.y,0.);
   c=mix(c,mix(c,lc*1.05+uSunCol*pow(s,6.)*.4,.7),ci*.45*fd);
   // ---- volumetric clouds: raymarch a slab, 4 cloud types from a weather map, sun-lit edges
   float h0=1.,h1=2.3;float dy=max(d.y,.035);float ta=h0/dy,tb=h1/dy;int NS=${CLOUD_STEPS};float ds=(tb-ta)/float(NS);
-  vec3 acc=vec3(0.);float T=1.;float jit=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*ds*.8;float ph=mix(.08,1.,pow(s,6.))*1.6+.25;
+  vec3 acc=vec3(0.);float T=1.;float jit=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*ds*1.;float ph=mix(.08,1.,pow(s,6.))*1.6+.25;
   vec3 sunL=normalize(vec3(uSun.x,max(uSun.y,.05),uSun.z));
   for(int i=0;i<${CLOUD_STEPS};i++){float t=ta+jit+float(i)*ds;vec3 p=vec3(d.x*t,(d.y*t-h0)/(h1-h0),d.z*t);float den=cDen(p);
    if(den>.004){float l1=cDen(p+vec3(sunL.x,sunL.y/(h1-h0),sunL.z)*.18)+cDen(p+vec3(sunL.x,sunL.y/(h1-h0),sunL.z)*.45)*.7;
@@ -601,6 +601,19 @@ const R = {
   sun: (() => { const v = [0.48, 0.62, -0.42], l = Math.hypot(...v); return v.map(q => q / l); })(), sunCol: [1.0, 0.93, 0.78], skyA: [0.56, 0.66, 0.80], gndA: [0.34, 0.36, 0.32], fog: [0.68, 0.84, 0.97], fogD: 1 / 520,
   storm: [384, 384, 2000, 0], zen: [.13, .40, .88], planes: new Float32Array(24), chunks: [], tex: {}, drawn: 0,
 };
+var SKYH = null;
+function skyHalfDraw() { try {
+  const w = Math.max(2, cv.width >> 1), h = Math.max(2, cv.height >> 1);
+  if (!SKYH || SKYH.w !== w || SKYH.h !== h) { if (SKYH) { gl.deleteTexture(SKYH.t); gl.deleteFramebuffer(SKYH.f); }
+    const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+    const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    SKYH = { w, h, t, f, ok, p: mkProg(`#version 300 es\nout vec2 vU;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));vU=p;gl_Position=vec4(p*2.-1.,0.,1.);}`, `#version 300 es\nprecision highp float;in vec2 vU;uniform sampler2D uT;uniform vec2 uPx;out vec4 o;void main(){vec3 c=texture(uT,vU).rgb*.36;c+=texture(uT,vU+vec2(uPx.x,uPx.y)).rgb*.16;c+=texture(uT,vU+vec2(-uPx.x,uPx.y)).rgb*.16;c+=texture(uT,vU+vec2(uPx.x,-uPx.y)).rgb*.16;c+=texture(uT,vU-uPx).rgb*.16;o=vec4(c,1.);}`) };
+    gl.activeTexture(gl.TEXTURE0); }
+  if (!SKYH.ok) return false;
+  const prev = gl.getParameter(gl.FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.FRAMEBUFFER, SKYH.f); gl.viewport(0, 0, SKYH.w, SKYH.h); gl.bindVertexArray(emptyVAO); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, prev); gl.viewport(0, 0, cv.width, cv.height); gl.useProgram(SKYH.p.p); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, SKYH.t); gl.uniform1i(SKYH.p.u.uT, 7); gl.uniform2f(SKYH.p.u.uPx, .85 / SKYH.w, .85 / SKYH.h);
+  gl.drawArrays(gl.TRIANGLES, 0, 3); gl.activeTexture(gl.TEXTURE0); return true; } catch (e) { return false; } }
 function setCommon(pr) { const u = pr.u; if (u.uLodM) gl.uniform1f(u.uLodM, 0); if (u.uCovPass) gl.uniform1f(u.uCovPass, 0); if (u.uCovVP) { const on = typeof COV !== 'undefined' && COV; gl.uniform1f(u.uCovOn, on ? 1 : 0); gl.uniform1i(u.uCov, 7); if (on) { gl.uniformMatrix4fv(u.uCovVP, false, COV.vp); const at = gl.getParameter(gl.ACTIVE_TEXTURE); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, COV.tex); gl.activeTexture(at); } } if (u.uSnow) gl.uniform1f(u.uSnow, snowOn() ? 1 : 0); if (u.uCl) gl.uniform1i(u.uCl, 6); if (u.uHt) gl.uniform1i(u.uHt, 2);
   gl.uniformMatrix4fv(u.uVP, false, R.vp); if (u.uSM) gl.uniformMatrix4fv(u.uSM, false, R.sm);
   if (u.uSun) gl.uniform3fv(u.uSun, R.sun); if (u.uSunCol) gl.uniform3fv(u.uSunCol, R.sunCol); if (u.uSkyA) gl.uniform3fv(u.uSkyA, R.skyA); if (u.uGndA) gl.uniform3fv(u.uGndA, R.gndA);
@@ -654,7 +667,7 @@ function renderFrame(camPos, camDir, fovY, focus) {
   // sky
   gl.depthMask(false); gl.disable(gl.DEPTH_TEST); gl.useProgram(P.sky.p); setCommon(P.sky);
   const th = Math.tan(fovY / 2); gl.uniform3fv(P.sky.u.uF, R.fwd); gl.uniform3f(P.sky.u.uR, R.right[0] * th * asp, R.right[1] * th * asp, R.right[2] * th * asp); gl.uniform3f(P.sky.u.uU, R.up[0] * th, R.up[1] * th, R.up[2] * th);
-  gl.bindVertexArray(emptyVAO); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true); gl.enable(gl.DEPTH_TEST);
+  if (!skyHalfDraw()) { gl.bindVertexArray(emptyVAO); gl.drawArrays(gl.TRIANGLES, 0, 3); } gl.depthMask(true); gl.enable(gl.DEPTH_TEST);
   // terrain
   gl.useProgram(P.terr.p); setCommon(P.terr); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, R.tex.map); gl.uniform1i(P.terr.u.uMap, 1);
   gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, R.tex.mask); gl.uniform1i(P.terr.u.uMask, 3);

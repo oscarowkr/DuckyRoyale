@@ -21,7 +21,7 @@ function fxProgs() { if (FXP) return FXP; const H = '#version 300 es\nprecision 
     comp: mkProg(FXVS, H + `uniform sampler2D uC,uD,uB,uQ;uniform vec2 uPx,uSun,uNF;uniform float uSunVis,uAO,uBloom,uRays,uRoll,uLens,uFlare;uniform vec3 uSunCol;
       vec3 fxaa(vec2 U){vec2 px=uPx;vec3 M=texture(uC,U).rgb;vec3 nw=texture(uC,U+vec2(-1.,-1.)*px).rgb,ne=texture(uC,U+vec2(1.,-1.)*px).rgb,sw=texture(uC,U+vec2(-1.,1.)*px).rgb,se=texture(uC,U+vec2(1.,1.)*px).rgb;vec3 L=vec3(.299,.587,.114);float a=dot(nw,L),b2=dot(ne,L),c2=dot(sw,L),d2=dot(se,L),m=dot(M,L);float mn=min(m,min(min(a,b2),min(c2,d2))),mx=max(m,max(max(a,b2),max(c2,d2)));if(mx-mn<max(.03,mx*.1))return M;vec2 dir=vec2(-((a+b2)-(c2+d2)),(a+c2)-(b2+d2));float rd=max((a+b2+c2+d2)*.03125,.0078);dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+rd),-8.,8.)*px;vec3 A=.5*(texture(uC,U+dir*(-1./6.)).rgb+texture(uC,U+dir*(1./6.)).rgb);vec3 B=A*.5+.25*(texture(uC,U-dir*.5).rgb+texture(uC,U+dir*.5).rgb);float lb=dot(B,L);return (lb<mn||lb>mx)?A:B;}
       float lin(float d){float z=d*2.-1.;return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-z*(uNF.y-uNF.x));}
-      float h12(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+      float h12(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
       vec2 lensUV(vec2 v){vec2 a=vec2(uPx.y/uPx.x,1.);vec2 c=(v-.5)*a;float cr=cos(uRoll),sr=sin(uRoll);c=mat2(cr,-sr,sr,cr)*c;float r2=dot(c,c);c*=(1.+uLens*r2)/(1.+uLens*.75)*(1.-abs(uRoll)*.9);return c/a+.5;}
 void main(){vec2 U=lensUV(vU);vec2 ca=(U-.5)*uLens*.018;vec3 c=fxaa(U);if(uLens>.001){c.r=mix(c.r,texture(uC,U+ca).r,.6);c.b=mix(c.b,texture(uC,U-ca).b,.6);}float d=texture(uD,U).r;float z=lin(d);
         // screen-space AO (8 taps, depth-scaled radius)
