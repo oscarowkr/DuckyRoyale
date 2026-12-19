@@ -4,7 +4,7 @@ window.MAP_CLEAN='data:image/webp;base64,UklGRoa0SABXRUJQVlA4WAoAAAAgAAAAyQgAyQg
 
 window.MAP_OFF=[13,-46];
 
-var SNOW_FORCE = false; const SNOW_AUTO = (() => { const d = new Date(); return d.getMonth() === 11 && d.getDate() >= 20 && d.getDate() < 28; })(); function snowOn() { return (SNOW_AUTO || SNOW_FORCE) && !R.test; }
+var SNOW_FORCE = false; const SNOW_AUTO = (() => { const d = new Date(); return d.getUTCMonth() === 11 && d.getUTCDate() >= 20 && d.getUTCDate() < 28; })(); /* 00:00 GMT Dec 20 -> 00:00 GMT Dec 28 */ function snowOn() { return (SNOW_AUTO || SNOW_FORCE) && !R.test; }
 var LODB = 18;
 const MAPW = [13, -46]; // map images are centred on the island, not the world square
 'use strict';
