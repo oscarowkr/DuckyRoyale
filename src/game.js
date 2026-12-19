@@ -4,7 +4,7 @@ window.MAP_CLEAN='data:image/webp;base64,UklGRoa0SABXRUJQVlA4WAoAAAAgAAAAyQgAyQg
 
 window.MAP_OFF=[13,-46];
 
-var SNOW_FORCE = false; const SNOW_AUTO = (() => { const d = new Date(); return d.getUTCMonth() === 11 && d.getUTCDate() >= 20 && d.getUTCDate() < 28; })(); /* 00:00 GMT Dec 20 -> 00:00 GMT Dec 28 */ function snowOn() { return (SNOW_AUTO || SNOW_FORCE) && !R.test; }
+var SNOW_FORCE = false; const SNOW_AUTO = (() => { const d = new Date(); return d.getUTCMonth() === 11 && d.getUTCDate() >= 20 && d.getUTCDate() < 27; })(); /* 00:00 GMT Dec 20 -> 00:00 GMT Dec 27 (end of Season 1) */ function snowOn() { return (SNOW_AUTO || SNOW_FORCE) && !R.test; }
 var LODB = 18;
 const MAPW = [13, -46]; // map images are centred on the island, not the world square
 'use strict';
@@ -3643,7 +3643,7 @@ function lvlShow() { if (!LVLUP || GSTATE !== 'menu') return; const L = LVLUP; L
 
 // ---- Mid-Season update announcement (shown once per device)
 {
-  const KEY = 'drMid1';
+  const KEY = 'drMid2';
   const css = document.createElement('style'); css.textContent = `#midS{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(6,10,30,.72);backdrop-filter:blur(3px);opacity:0;transition:opacity .35s;font-family:inherit}
 #midS.on{opacity:1}#midS .card{width:min(560px,90vw);background:linear-gradient(#1b3a9a,#0e1f5c);border:4px solid #0a1230;outline:3px solid #ffd21f;border-radius:18px;padding:clamp(14px,3vh,26px) clamp(16px,3vw,30px);text-align:center;color:#fff;transform:scale(.85);transition:transform .45s cubic-bezier(.3,1.6,.5,1);box-shadow:0 18px 50px rgba(0,0,0,.5)}
 #midS.on .card{transform:scale(1)}#midS .tag{display:inline-block;background:#ffd21f;color:#3a2200;font-weight:900;letter-spacing:3px;padding:4px 14px;border-radius:8px;font-size:clamp(12px,2vh,15px)}
@@ -3656,9 +3656,8 @@ function lvlShow() { if (!LVLUP || GSTATE !== 'menu') return; const L = LVLUP; L
     try { if (localStorage.getItem(KEY)) return; } catch (e) { return; }
     if ($('midS')) return;
     const d = document.createElement('div'); d.id = 'midS';
-    d.innerHTML = `<div class="card"><div class="tag">MID-SEASON UPDATE</div><h2>SEASON 1 EXTENDED</h2><div class="ext">Now ends January 27th · more time to finish your Battle Pass</div>
-      <div class="new">NEW WEAPON<b>Cannon Sniper Rifle</b><span>12× super zoom · explosive shells · one-shot power · very slow reload</span>
-      <span class="rar" style="background:#a24bff">EPIC</span> <span class="rar" style="background:#f0a020;color:#3a2200">LEGENDARY</span></div><div class="ok">LET'S GO!</div></div>`;
+    d.innerHTML = `<div class="card"><div class="tag">FINAL WEEK</div><h2>SEASON 1 ENDS SOON</h2><div class="ext">Ends December 27th at 00:00 GMT · finish your Battle Pass!</div>
+      <div class="new">SOMETHING BIG IS COMING<b>👀</b><span>Keep your eyes peeled…</span></div><div class="ok">LET'S GO!</div></div>`;
     document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('on'));
     const close = () => { try { localStorage.setItem(KEY, '1'); } catch (e) { } d.classList.remove('on'); setTimeout(() => d.remove(), 350); removeEventListener('keydown', kd, true); clearInterval(pi); };
     const kd = ev => { if (ev.code === 'Enter' || ev.code === 'Space' || ev.code === 'Escape') { ev.preventDefault(); ev.stopPropagation(); close(); } };
@@ -3710,7 +3709,7 @@ const pv0 = () => BPPREV && BPPREV.type === 'wrap';
 // lobby wrap override: drawChar wrapper in pass.js sets e.wrap from PROG; patch it to respect wrapOv
 
 
-function bpEnds() { const end = new Date(2027, 0, 27, 23, 59), d = Math.ceil((end - Date.now()) / 864e5); return 'ENDS JANUARY 27TH' + (d > 0 ? ' · ' + d + ' DAY' + (d === 1 ? '' : 'S') + ' LEFT' : ''); }
+function bpEnds() { const end = new Date(SEASON_END()), d = Math.ceil((end - Date.now()) / 864e5); return 'ENDS DECEMBER 27TH' + (d > 0 ? ' · ' + d + ' DAY' + (d === 1 ? '' : 'S') + ' LEFT' : ''); }
 // ---- layout (chapter-1 style: tier columns + pages, preview on the right) ----
 const BPPP = 5; let BPPAGE = 0;
 function bpBuild2() { const mb = $('mBP'), back = $('bpBack'); mb.innerHTML = `
@@ -4062,3 +4061,21 @@ partyReset(true);
     { const at = accT.acct(DID.lower); accGet(at).then(vals => { const mine = vals.find(r => r && r.h === DID.h && r.c === DID.rec.c) || vals.find(r => r && r.h === DID.h); if (mine) { DID.rec = mine; if (typeof progFromAccount === 'function') progFromAccount(mine); accSave(); accWatchFriends(); if (mine.sk != null && mine.sk !== MYSKIN) setSkin(mine.sk, true); if (vals.length < DID.cls.length && vals.every(r => !r.h || r.h === DID.h)) accPub(at, mine); } else if (!vals.length) accPub(at, DID.rec); else { accLogout(); accErr('Signed out — that account was changed. Log in again.'); } }).catch(() => { }); } }
   else { accChip(); let g = null; try { g = localStorage.getItem('drGuest'); } catch (e) { } if (!g) $('accS').style.display = 'flex'; } })();
 
+
+// ===== season end: once the season is over the game shows SERVERS DOWN and nothing can be played =====
+function SEASON_END() { return window.S2_ON ? window.S2_END : Date.UTC(2026, 11, 27); } // S1: 00:00 GMT Dec 27 2026
+function seasonOver() { return Date.now() >= SEASON_END(); }
+(function () { const css = document.createElement('style'); css.textContent = `#downS{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,#1d2b66,#070b1f);color:#fff;text-align:center;font-family:'DRD',Impact,sans-serif;padding:24px}
+#downS .c{max-width:520px}#downS .ic{font-size:72px;line-height:1;margin-bottom:10px;animation:dsb 2.4s ease-in-out infinite}#downS h1{font-size:clamp(40px,9vw,72px);margin:0;letter-spacing:1px;color:#ffd23a;text-shadow:0 4px 0 #0a1230}
+#downS p{font-family:system-ui,sans-serif;font-weight:700;font-size:clamp(14px,3.6vw,18px);color:#cfe0ff;margin:12px 0 0;line-height:1.45}#downS .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff4b4b;margin-right:8px;box-shadow:0 0 12px #ff4b4b;animation:dsp 1.2s infinite}
+@keyframes dsb{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-10px) rotate(6deg)}}@keyframes dsp{50%{opacity:.25}}`; document.head.appendChild(css);
+  const down = () => { if (document.getElementById('downS')) return; const d = document.createElement('div'); d.id = 'downS';
+      d.innerHTML = '<div class="c"><div class="ic">🦆</div><h1>SERVERS DOWN</h1><p><span class="dot"></span>' + (window.S2_ON ? 'Season 2 has ended.' : 'Season 1 has ended.') + '</p><p>Ducky Royale is offline while the next season gets ready. Check back soon!</p></div>';
+      for (const k of ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'wheel']) d.addEventListener(k, e => { e.stopPropagation(); e.preventDefault(); }, { passive: false });
+      document.body.appendChild(d); try { if (typeof NET !== 'undefined' && NET.on) NET.leave(); } catch (e) { } try { if (AC) AC.suspend(); } catch (e) { } };
+  for (const f of ['startMatch', 'showDrop', 'startExplore', 'startTest']) { try { const o = window[f]; if (typeof o === 'function') window[f] = function () { if (seasonOver()) { down(); return; } return o.apply(this, arguments); }; } catch (e) { } }
+  addEventListener('keydown', e => { if (document.getElementById('downS')) { e.stopPropagation(); e.preventDefault(); } }, true);
+  const chk = () => { if (seasonOver() && (typeof GSTATE === 'undefined' || GSTATE === 'menu' || GSTATE === 'end')) down(); }; chk(); setInterval(chk, 15000); })();
+// ===== account "Binkx": Season 1 Battle Pass granted up to tier 10 =====
+{ const _ps = progSave; progSave = function () { try { if (!window.S2_ON && typeof DID !== 'undefined' && DID.lower === 'binkx' && PROG.xp < 10 * XPT) PROG.xp = 10 * XPT; } catch (e) { } return _ps.apply(this, arguments); };
+  const _pf = progFromAccount; progFromAccount = function (rec) { _pf(rec); try { if (!window.S2_ON && DID.lower === 'binkx' && PROG.xp < 10 * XPT) { PROG.xp = 10 * XPT; progSave(false); bpDraw(); } } catch (e) { } }; }
