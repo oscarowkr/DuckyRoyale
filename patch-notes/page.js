@@ -3,6 +3,8 @@
 const im = (s, a) => `<img src="${s}" loading="lazy" decoding="async" alt="${a || ''}">`, h3 = b => b.title ? `<h3>${b.title}</h3>` : '';
 const FACES = ['Ribby', 'Gus Guzzler', 'Oscar', 'Rusty', 'Akari', 'Otto', 'Owl Duck', 'Sir Colossus'], TYPES = ['Wrap', 'Glider', 'Emote', 'Anthem', 'Pickaxe', 'Stance', 'Boost', 'Contrail', 'Style'];
 const K = {
+  map: b => `<div class="mp"><img src="${b.img}" srcset="${b.small} 1300w,${b.img} 2000w" sizes="(max-width:699px) 112vw,1000px" width="2000" height="2000" loading="lazy" decoding="async" alt="${b.alt}"></div>`,
+  art: b => `<div class="art"><picture><source media="(max-width:699px)" srcset="${b.tall}"><img src="${b.img}" loading="lazy" decoding="async" alt="${b.alt}"></picture></div>`,
   tiles: b => `<div class="tiles">${b.items.map(t => `<figure>${im(t[0])}<figcaption><b>${t[1]}</b>${t[2]}</figcaption></figure>`).join('')}</div>`,
   cards: b => `${h3(b)}<div class="cards">${b.items.map(t => `<figure>${im(t[0], t[1])}<figcaption><b>${t[1]}</b>${t[2]}</figcaption></figure>`).join('')}</div>`,
   photo: b => `<figure class="photo">${im(b.img)}<figcaption><b>${b.title}</b>${b.text}</figcaption></figure>`,
