@@ -3,6 +3,7 @@
 const im = (s, a) => `<img src="${s}" loading="lazy" decoding="async" alt="${a || ''}">`, h3 = b => b.title ? `<h3>${b.title}</h3>` : '';
 const FACES = ['Ribby', 'Gus Guzzler', 'Oscar', 'Rusty', 'Akari', 'Otto', 'Owl Duck', 'Sir Colossus'], TYPES = ['Wrap', 'Glider', 'Emote', 'Anthem', 'Pickaxe', 'Stance', 'Boost', 'Contrail', 'Style'];
 const K = {
+  compare: b => `<div class="cmps">${b.items.map(t => `<figure class="cmp"><div class="bx"><img src="a/c_${t[0]}_n.webp" loading="lazy" decoding="async" width="1100" height="688" alt="${t[1]} now"><img class="old" src="a/c_${t[0]}_b.webp" loading="lazy" decoding="async" width="1100" height="688" alt="${t[1]} in the beta"><span>Beta</span><span>Now</span><u></u><input type="range" min="0" max="100" value="50" step=".5" aria-label="${t[1]}: slide between the beta and now"></div><figcaption><b>${t[1]}</b>${t[2]}</figcaption></figure>`).join('')}</div>`,
   map: b => `<div class="mp"><img src="${b.img}" srcset="${b.small} 1300w,${b.img} 2000w" sizes="(max-width:699px) 112vw,1000px" width="2000" height="2000" loading="lazy" decoding="async" alt="${b.alt}"></div>`,
   art: b => `<div class="art"><picture><source media="(max-width:699px)" srcset="${b.tall}"><img src="${b.img}" loading="lazy" decoding="async" alt="${b.alt}"></picture></div>`,
   tiles: b => `<div class="tiles">${b.items.map(t => `<figure>${im(t[0])}<figcaption><b>${t[1]}</b>${t[2]}</figcaption></figure>`).join('')}</div>`,
@@ -26,5 +27,6 @@ ${U.parts.map(p => `<section class="pt hill${p.dark ? ' dk' : ''}" id="${U.id}/$
 <section class="pt hill dk end" style="background:#ffcb1f">${rest.length ? `<h2>More updates</h2><div class="cards">${rest.map(u => `<a href="#${u.id}"><figure>${im(u.hero)}<figcaption><b>${u.tag}</b>${u.name}</figcaption></figure></a>`).join('')}</div>` : '<h2>That is everything</h2><p class="ct sub">The next update lands right here.</p><a class="btn" href="../">Back to the game</a>'}</section>`;
     const chips = [...root.querySelectorAll('.jump a')], see = new IntersectionObserver(E => E.forEach(e => { if (!e.isIntersecting) return; const c = chips.find(a => a.hash === '#' + e.target.id); chips.forEach(a => a.classList.toggle('on', a === c)); if (c) c.parentNode.scrollTo({ left: c.offsetLeft - c.parentNode.clientWidth / 2 + c.offsetWidth / 2, behavior: 'smooth' }); }), { rootMargin: '-30% 0px -65% 0px' }); root.querySelectorAll('.pt[id]').forEach(s => see.observe(s)); if (!want[1]) scrollTo(0, 0); }
   if (want[1]) { const t = document.getElementById(want.join('/')); if (t) t.scrollIntoView(); } };
+root.addEventListener('input', e => { if (e.target.type === 'range') e.target.parentNode.style.setProperty('--x', e.target.value + '%'); });
 addEventListener('hashchange', draw); draw();
 }
