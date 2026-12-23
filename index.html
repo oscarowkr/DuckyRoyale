@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <title>Ducky Royale</title>
-<meta name="claude:search" content="The launch site for Ducky Royale, a colourful cartoon battle royale by OWKR, in Season 1, Ventura Calls. Shows the season art, trailer, island map, 11 places, 8 characters, the full 80 tier battle pass, 8 guns, healing snacks and 3 kart tracks, with a small game where you hold a button to launch Big Fat Barry into the sky. Downloads are marked coming soon.">
 <meta name="description" content="120 players. One island. Season 1, Ventura Calls.">
 <meta property="og:title" content="Ducky Royale"><meta property="og:description" content="120 players. One island. Season 1, Ventura Calls."><meta property="og:type" content="website"><meta property="og:image" content="https://oscarowkr.github.io/DuckyRoyale/a/share.jpg"><meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -15,6 +14,7 @@
 <body>
 <section id="home">
   <picture><source media="(max-aspect-ratio:1/1)" srcset="a/hero_v.webp"><img src="a/hero.webp" fetchpriority="high" alt="Ducky Royale, Season 1, Ventura Calls. The whole crew in front of Windmill Meadows"></picture>
+  <div id="petals" aria-hidden="true"></div>
   <h1>120 players. <br>One island.</h1>
   <a class="btn" href="#download">Get the game</a>
 </section>
@@ -26,16 +26,16 @@
 
 <section id="crew" class="hill"><h2>Meet the crew</h2><div class="row" id="skins"></div></section>
 
-<section id="squad"><video class="clip" data-v="squad" muted loop playsinline preload="none" aria-label="Solo, duos and trios"></video></section>
+<section id="squad"><h2>Bring your squad</h2><div id="modes"></div></section>
 
-<section id="pass" class="hill"><h2>80 tiers to unlock</h2><p>Eight characters. Everything is earned by playing.</p><video class="clip" data-v="pass" muted loop playsinline preload="none" aria-label="Every battle pass character showing off an emote"></video><div id="faces" role="group" aria-label="Battle pass pages"></div><div class="row" id="pages"></div></section>
+<section id="pass" class="hill"><h2>80 tiers to unlock</h2><p>Eight characters. Everything is earned by playing. Tap a record to hear it.</p><video class="clip" data-v="pass" muted loop playsinline preload="none" aria-label="Every battle pass character showing off an emote"></video><div id="faces" role="group" aria-label="Battle pass pages"></div><div class="row" id="pages"></div></section>
 
-<section id="gear" class="hill"><h2>Pick your weapon</h2><video class="clip" data-v="guns" muted loop playsinline preload="none" aria-label="Firing the new guns in first and third person"></video><div id="guns"></div><h2>Grab a snack</h2><div id="snacks"></div></section>
+<section id="gear" class="hill"><h2>Pick your weapon</h2><video class="clip" data-v="guns" muted loop playsinline preload="none" aria-label="Firing the new guns in first and third person"></video><div id="guns"></div><h2>Grab a snack</h2><div id="snacks"></div><h2 id="ph">Propeller Grenade</h2><p>Always in your pocket. Always chaos.</p><button id="prop" aria-label="Throw the Propeller Grenade"><i></i><i></i><img src="a/prop.webp" loading="lazy" alt="" draggable="false" width="760" height="757"></button></section>
 
 <section id="hello"><video class="clip" data-v="barry" muted loop playsinline preload="none" aria-label="Big Fat Barry floating in the sea, grinning"></video></section>
 <section id="barry"><div id="sky"><picture><source media="(max-width:820px)" srcset="a/bay_s.webp"><img src="a/bay.webp" loading="lazy" alt=""></picture><i class="sea"></i></div>
-  <h2>Big Fat Barry</h2><b id="mt" aria-live="polite">Hold him down. Let go.</b>
-  <div id="by"><img src="a/barry.webp" loading="lazy" alt="Ribby riding Big Fat Barry" draggable="false" width="811" height="931"></div><i class="sea f"></i>
+  <h2>Big Fat Barry</h2><b id="mt" aria-live="polite">Hold him down. Let go. Or poke him.</b>
+  <div id="by"><img src="a/barry.webp" loading="lazy" alt="Ribby riding Big Fat Barry" draggable="false" width="811" height="931"><img class="mad" src="a/barry_mad.webp" loading="lazy" alt="" draggable="false" width="900" height="597"></div><i class="sea f"></i>
   <button class="btn" id="jump"><i></i><span>Hold to jump</span></button></section>
 
 <section id="racing"><h2>Then go racing</h2><video class="clip" data-v="race" muted loop playsinline preload="none" aria-label="Racing karts around all three tracks"></video><div class="row" id="trk"></div></section>
