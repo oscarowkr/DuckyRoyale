@@ -24,7 +24,7 @@ button,a{display:inline-block;margin-top:.8rem;padding:.5em 1.2em;border:0;borde
 <script>
 // ===== Ducky Royale, browser version. OWKR =====
 (async () => {
-  const F = 'game-102.bin', SIZE = 41070303, $ = i => document.getElementById(i);
+  const F = 'game-103.bin', SIZE = 41070658, $ = i => document.getElementById(i);
   const say = (t, h) => { $('b').style.display = h ? 'none' : ''; $('t').innerHTML = t + (h || ''); }, bar = p => $('f').style.transform = 'translateX(' + (Math.min(1, p) * 100 - 100) + '%)';
   if (!window.DecompressionStream || !document.createElement('canvas').getContext('webgl2')) return say('Your browser is too old for this one. Update it and come back', '<br><a href="../">Back</a>');
   let C = null;
