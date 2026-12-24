@@ -51,3 +51,4 @@ img,video{display:block;max-width:100%;height:auto}section{position:relative}:fo
 @media(prefers-reduced-motion:reduce){#petals{display:none}#prop img,.rec.on i,.rec.on u,#barry.mad #by .mad{animation:none}}
 /* tabs along the top */
 .tabs{display:flex;justify-content:center;gap:.4rem;padding:calc(.55rem + env(safe-area-inset-top,0px)) var(--g) .55rem;background:var(--sea)}.tabs a{display:grid;place-items:center;min-height:46px;padding:0 1.4rem;color:#fff;font-size:1.1rem;text-decoration:none;border-radius:1.3rem 1.3rem .35rem 1.3rem}.tabs [aria-current]{background:var(--foam);color:var(--ink)}@media(hover:hover){.tabs a:not([aria-current]):hover{background:rgba(255,255,255,.16)}}
+#squad .sv{margin:var(--gap) 0 1.300rem}
