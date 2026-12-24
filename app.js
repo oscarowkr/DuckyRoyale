@@ -1,6 +1,5 @@
 // ===== Ducky Royale site. OWKR =====
-// WHEN A DOWNLOAD IS READY: paste its link between the quotes. The button goes live by itself.
-const LINKS = { Android: '', Windows: '', Browser: '' };
+const LINKS = { 'Play now': 'play/', Android: 'DuckyRoyale.apk' };
 {
 const $ = i => document.getElementById(i), A = 'a/', small = matchMedia('(max-width:820px)').matches, cl = (x, a, b) => x < a ? a : x > b ? b : x;
 const fig = (src, n, c) => `<figure${c ? ` style="--c:${c}"` : ''}><img src="${A}${src}.webp" loading="lazy" decoding="async" alt=""><figcaption>${n}</figcaption></figure>`;
@@ -11,7 +10,7 @@ $('snacks').innerHTML = [['toast', 'Duck Toast'], ['egg', 'Sunny Skillet'], ['fl
 $('modes').innerHTML = [['solo', 'Solos', '#0d2a94'], ['duos', 'Duos', '#a83a06'], ['trios', 'Trios', '#3a1296']].map(m => fig('m_' + m[0], m[1], m[2])).join('');
 $('petals').innerHTML = Array.from({ length: 12 }, (_, i) => `<i style="left:${(i * 37 + 11) % 100}%;--s:${.6 + (i * 7 % 10) / 14};--t:${9 + i * 5 % 8}s;--d:${-i * 2.3}s;--x:${(i % 2 ? 1 : -1) * (8 + i * 3 % 9)}vw"></i>`).join('');
 $('trk').innerHTML = ['Sundown Speedway', 'Lantern Drift', 'Daybreak Dash'].map((t, i) => fig('r' + i, t, 'rgba(6,50,64,.92)')).join('');
-$('dl').innerHTML = Object.entries(LINKS).map(([n, u]) => u ? `<a href="${u}">${n}</a>` : `<div>${n}</div>`).join(''); if (Object.values(LINKS).some(Boolean)) document.querySelector('#download h2').textContent = 'Drop in';
+$('dl').innerHTML = Object.entries(LINKS).map(([n, u]) => `<a href="${u}"${u.endsWith('.apk') ? ' download' : ''}>${n}</a>`).join('');
 
 // ---------- battle pass: name, colour behind the prizes, darker colour, then nine prizes and how rare each is (1 uncommon to 4 legendary) ----------
 const T = ['Wrap', 'Glider', 'Emote', 'Anthem', 'Pickaxe', 'Stance', 'Boost', 'Contrail', 'Style'], RC = [[], ['#6fd04a', '#2f7d22'], ['#46b8ff', '#1d5fae'], ['#c26bff', '#6a2aa8'], ['#ffb03a', '#b8580f']];

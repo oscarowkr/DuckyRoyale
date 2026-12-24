@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Ducky Royale</title>
+<meta name="description" content="Play Ducky Royale in your browser. Season 1, Ventura Calls.">
+<meta property="og:title" content="Play Ducky Royale"><meta property="og:image" content="https://oscarowkr.github.io/DuckyRoyale/a/share.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1433">
+<link rel="icon" type="image/png" href="../a/fav.png"><link rel="apple-touch-icon" href="../a/icon.png"><link rel="manifest" href="manifest.webmanifest">
+<style>
+@font-face{font-family:Bold;src:url(../a/display.woff) format('woff');ascent-override:117%;descent-override:26%;line-gap-override:0%;size-adjust:74%}
+html,body{margin:0;height:100%;background:#0d1433;color:#fff;overflow:hidden}
+img{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+#w{position:fixed;left:0;right:0;bottom:0;padding:5rem 24px max(28px,calc(env(safe-area-inset-bottom) + 14px));background:linear-gradient(#0d143300,#0d1433e6);font:400 clamp(1.5rem,5vw,2.2rem)/1.05 Bold,Impact,sans-serif;text-align:center}
+#b{height:18px;max-width:560px;margin:.8rem auto 0;border-radius:9px;background:#ffffff38;overflow:hidden}
+#b i{display:block;height:100%;width:100%;border-radius:9px;background:#ffcb1f;transform:translateX(-100%)}
+button,a{display:inline-block;margin-top:.8rem;padding:.5em 1.2em;border:0;border-radius:1rem 1rem .3rem 1rem;background:#ffcb1f;color:#14214f;font:inherit;text-decoration:none;cursor:pointer}
+</style>
+</head>
+<body>
+<picture><source media="(max-aspect-ratio:1/1)" srcset="../a/hero_v.webp"><img src="../a/hero.webp" alt="Ducky Royale, Season 1, Ventura Calls"></picture>
+<div id="w"><div id="t" role="status">Loading</div><div id="b"><i id="f"></i></div></div>
+<script>
+// ===== Ducky Royale, browser version. OWKR =====
+(async () => {
+  const F = 'game-100.bin', SIZE = 41065880, $ = i => document.getElementById(i);
+  const say = (t, h) => { $('b').style.display = h ? 'none' : ''; $('t').innerHTML = t + (h || ''); }, bar = p => $('f').style.transform = 'translateX(' + (Math.min(1, p) * 100 - 100) + '%)';
+  if (!window.DecompressionStream || !document.createElement('canvas').getContext('webgl2')) return say('Your browser is too old for this one. Update it and come back', '<br><a href="../">Back</a>');
+  let C = null;
+  try {
+    let r = null; try { C = await caches.open('ducky-royale'); r = await C.match(F); for (const k of await C.keys()) if (!k.url.endsWith(F)) C.delete(k); } catch (e) { }
+    let b;
+    if (r) b = await r.blob();
+    else {
+      r = await fetch(F); if (!r.ok || !r.body) throw 0;
+      const R = r.body.getReader(), L = []; let n = 0;
+      for (;;) { const { done, value } = await R.read(); if (done) break; L.push(value); n += value.length; bar(n / SIZE); $('t').textContent = 'Loading ' + (n / 1e6 | 0) + ' of ' + Math.round(SIZE / 1e6) + ' MB'; }
+      b = new Blob(L); if (b.size === SIZE && C) C.put(F, new Response(b)).catch(() => { });
+    }
+    if (b.size !== SIZE) throw 0;
+    bar(1); say('Waking up the ducks'); await new Promise(s => setTimeout(s, 60));
+    const h = await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    const g = h.replace('<head>', '<head><link rel="icon" type="image/png" href="../a/fav.png"><link rel="apple-touch-icon" href="../a/icon.png"><link rel="manifest" href="manifest.webmanifest">');
+    document.open(); document.write(g); document.close();
+  } catch (e) { try { C && C.delete(F); } catch (_) { } say('That did not load. Check your connection', '<br><button onclick="location.reload()">Try again</button>'); }
+})();
+</script>
+</body>
+</html>
