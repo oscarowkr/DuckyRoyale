@@ -24,7 +24,7 @@ $('faces').innerHTML = PASS.map((p, n) => `<button aria-label="${p[0]}" style="b
 { const go = v => { if (!v.vis || !v.src) return; const p = v.play(); if (p) p.catch(() => { }); }, still = matchMedia('(prefers-reduced-motion:reduce)').matches || (navigator.connection && navigator.connection.saveData), near = new IntersectionObserver(E => E.forEach(e => { if (e.isIntersecting) { const v = e.target; v.poster = `${A}v_${v.dataset.v}.webp`; if (!still) v.src = `${A}v_${v.dataset.v}${small ? '_s' : ''}.mp4`; near.unobserve(v); go(v); } }), { rootMargin: '600px 0px' }), see = new IntersectionObserver(E => E.forEach(e => { const v = e.target; if (still) return; v.vis = e.isIntersecting; if (v.vis) go(v); else v.pause(); }), { threshold: .15 }); document.querySelectorAll('.clip').forEach(v => { v.muted = true; v.addEventListener('canplay', () => go(v)); near.observe(v); see.observe(v); }); }
 
 // trailer: phones get a lighter copy, and nothing loads until you press play
-$('play').onclick = () => { const f = $('film'); f.src = A + (small ? 'trailer_s.mp4' : 'trailer.mp4'); f.controls = true; $('vid').classList.add('on'); const p = f.play(); if (p) p.catch(() => { }); };
+$('play').onclick = () => { const f = $('film'); f.src = A + (small ? 'trailer2_s.mp4' : 'trailer2.mp4'); f.controls = true; $('vid').classList.add('on'); const p = f.play(); if (p) p.catch(() => { }); };
 new IntersectionObserver(E => { const f = $('film'); if (!E[0].isIntersecting && !f.paused && !document.fullscreenElement) f.pause(); }).observe($('vid'));
 
 // ---------- the records play: one at a time, and they stop when you leave ----------
