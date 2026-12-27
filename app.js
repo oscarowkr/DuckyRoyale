@@ -10,7 +10,22 @@ $('snacks').innerHTML = [['toast', 'Duck Toast'], ['egg', 'Sunny Skillet'], ['fl
 $('modes').innerHTML = [['solo', 'Solos', '#0d2a94'], ['duos', 'Duos', '#a83a06'], ['trios', 'Trios', '#3a1296']].map(m => fig('m_' + m[0], m[1], m[2])).join('');
 $('petals').innerHTML = Array.from({ length: 12 }, (_, i) => `<i style="left:${(i * 37 + 11) % 100}%;--s:${.6 + (i * 7 % 10) / 14};--t:${9 + i * 5 % 8}s;--d:${-i * 2.3}s;--x:${(i % 2 ? 1 : -1) * (8 + i * 3 % 9)}vw"></i>`).join('');
 $('trk').innerHTML = ['Sundown Speedway', 'Lantern Drift', 'Daybreak Dash'].map((t, i) => fig('r' + i, t, 'rgba(6,50,64,.92)')).join('');
-$('dl').innerHTML = Object.entries(LINKS).map(([n, u]) => `<a href="${u}"${u.endsWith('.apk') ? ' download' : ''}>${n}</a>`).join('');
+$('dl').innerHTML = Object.entries(LINKS).map(([n, u]) => `<a href="${u}"${u.endsWith('.apk') ? ' download id="apk"' : ''}><span>${n}</span></a>`).join('');
+
+// ---------- the Android download: the button fills up as the file comes in, then tells you what to do next ----------
+{ const b = $('apk'), url = b.getAttribute('href'), t = b.firstChild, note = $('dn'), first = note.innerHTML, MB = n => (n / 1e6).toFixed(0), agent = navigator.userAgent;
+  const plain = !window.ReadableStream || !window.AbortController || /; wv\)|Instagram|FBAN|FBAV|Snapchat|TikTok|musical_ly|Discord|Line\/|CriOS|FxiOS/i.test(agent); // browsers inside other apps cannot save a file this way, so they get the normal link
+  let ctl = null, saved = null, size = 0; const say = (state, label, text) => { b.dataset.s = state; t.innerHTML = label; if (text) note.innerHTML = text; };
+  const save = () => { const a = document.createElement('a'); a.href = saved; a.download = 'DuckyRoyale.apk'; document.body.append(a); a.click(); a.remove(); };
+  const done = () => { b.style.setProperty('--p', 1); say('done', 'Downloaded', '<b>Now open it.</b> Tap DuckyRoyale.apk in your notifications, or find it in your Downloads. Android will ask if you trust the file. Say yes. Still got the beta? Delete that first.<br><button type="button" id="again">Save the file again</button>'); $('again').onclick = save; };
+  const get = async () => { let idle, got = 0, shown = -1; const me = ctl = new AbortController(), wait = () => { clearTimeout(idle); idle = setTimeout(() => { me.late = true; me.abort(); }, 30000); };
+    b.style.setProperty('--p', 0); say('on', 'Starting<small>One second</small>', '<b>Keep this page open</b> until the button is full.<br><button type="button" id="stop">Cancel</button>'); $('stop').onclick = () => { me.stop = true; me.abort(); };
+    try { wait(); const r = await fetch(url, { signal: me.signal }); if (!r.ok) throw 0; size = r.headers.get('content-encoding') ? 0 : +r.headers.get('content-length') || 0; const rd = r.body.getReader(), parts = [];
+      for (;;) { const { done: end, value } = await rd.read(); if (end) break; wait(); parts.push(value); got += value.length; const p = size ? Math.min(.99, got / size) : 0, k = size ? Math.floor(p * 100) : +MB(got); if (k !== shown) { shown = k; b.style.setProperty('--p', p); t.innerHTML = size ? `Downloading ${k}%<small>${MB(got)} of ${MB(size)} MB</small>` : `Downloading<small>${MB(got)} MB so far</small>`; } }
+      if (size && got < size) throw 0; clearTimeout(idle); saved = URL.createObjectURL(new Blob(parts, { type: 'application/vnd.android.package-archive' })); save(); done();
+    } catch (e) { clearTimeout(idle); b.style.setProperty('--p', 0); if (me.stop) say('', 'Android', first); else say('bad', 'Try again', `<b>The download stopped.</b> Check your connection and tap the button.<br><a href="${url}" download>Or use the normal download</a>`); } finally { ctl = null; } };
+  b.addEventListener('click', e => { if (plain) { say('', 'Android<small>Download started</small>', '<b>Your browser is downloading it.</b> Look in your notifications or Downloads for DuckyRoyale.apk. If nothing happens, open this page in Chrome.'); return; } e.preventDefault(); if (ctl) return; if (saved) { save(); return; } get(); });
+  addEventListener('beforeunload', e => { if (ctl) e.preventDefault(); }); }
 
 // ---------- battle pass: name, colour behind the prizes, darker colour, then nine prizes and how rare each is (1 uncommon to 4 legendary) ----------
 const T = ['Wrap', 'Glider', 'Emote', 'Anthem', 'Pickaxe', 'Stance', 'Boost', 'Contrail', 'Style'], RC = [[], ['#6fd04a', '#2f7d22'], ['#46b8ff', '#1d5fae'], ['#c26bff', '#6a2aa8'], ['#ffb03a', '#b8580f']];

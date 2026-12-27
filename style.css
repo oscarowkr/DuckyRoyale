@@ -54,3 +54,6 @@ img,video{display:block;max-width:100%;height:auto}section{position:relative}:fo
 #squad .sv{margin:var(--gap) 0 1.300rem}
 
 #dn{max-width:34rem;margin:1.2rem auto 0;text-align:center;font-weight:700}
+
+/* the download button fills up while the file comes in */
+#dl span{position:relative;display:grid;gap:.25rem;justify-items:center}#dl small{font:700 1rem/1 Body,system-ui,sans-serif}#apk{position:relative;overflow:hidden;isolation:isolate;transition:min-height .35s var(--pop)}#apk::before{content:"";position:absolute;z-index:-1;inset:0;background:var(--duck);transform:scaleX(var(--p,0));transform-origin:0 50%;transition:transform .25s linear}#apk[data-s=on]{min-height:92px;cursor:default;font-variant-numeric:tabular-nums}#apk[data-s=done]::before{background:#3fd16b}#dn b{font-weight:800}#dn button,#dn a{display:inline-block;margin-top:.6rem;padding:.6rem 1rem;border:0;background:none;color:inherit;font:800 1.05rem Body,system-ui,sans-serif;text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
