@@ -3,6 +3,7 @@ package com.owkr.duckyroyale;
 import android.app.Activity;
 import android.content.ContentResolver;
 import android.content.ContentValues;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
@@ -47,9 +48,16 @@ public class MainActivity extends Activity {
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setUserAgentString(s.getUserAgentString() + " DuckyRoyaleApp/1.1");
+        s.setUserAgentString(s.getUserAgentString() + " DuckyRoyaleApp/1.2");
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return loader.shouldInterceptRequest(r.getUrl()); }
+            // web links open in the phone's own browser, so the update page can download files
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                if (!r.isForMainFrame() || "appassets.androidplatform.net".equals(u.getHost())) return false;
+                if ("https".equals(u.getScheme())) try { startActivity(new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE)); } catch (Exception e) { v.evaluateJavascript("window.noBrowser&&noBrowser()", null); }
+                return true;
+            }
         });
         web.addJavascriptInterface(new Pics(), "DuckyPics");
         web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
