@@ -1,5 +1,5 @@
 // ===== Ducky Royale site. OWKR =====
-const LINKS = { 'Play now': 'play/', Android: 'DuckyRoyale.apk' };
+const LINKS = { 'Play now': 'play/', Android: 'DuckyRoyale.apk?v=' + Date.now() }; // the date makes sure nobody gets an old saved copy
 {
 const $ = i => document.getElementById(i), A = 'a/', small = matchMedia('(max-width:820px)').matches, cl = (x, a, b) => x < a ? a : x > b ? b : x;
 const fig = (src, n, c) => `<figure${c ? ` style="--c:${c}"` : ''}><img src="${A}${src}.webp" loading="lazy" decoding="async" alt=""><figcaption>${n}</figcaption></figure>`;
@@ -10,7 +10,7 @@ $('snacks').innerHTML = [['toast', 'Duck Toast'], ['egg', 'Sunny Skillet'], ['fl
 $('modes').innerHTML = [['solo', 'Solos', '#0d2a94'], ['duos', 'Duos', '#a83a06'], ['trios', 'Trios', '#3a1296']].map(m => fig('m_' + m[0], m[1], m[2])).join('');
 $('petals').innerHTML = Array.from({ length: 12 }, (_, i) => `<i style="left:${(i * 37 + 11) % 100}%;--s:${.6 + (i * 7 % 10) / 14};--t:${9 + i * 5 % 8}s;--d:${-i * 2.3}s;--x:${(i % 2 ? 1 : -1) * (8 + i * 3 % 9)}vw"></i>`).join('');
 $('trk').innerHTML = ['Sundown Speedway', 'Lantern Drift', 'Daybreak Dash'].map((t, i) => fig('r' + i, t, 'rgba(6,50,64,.92)')).join('');
-$('dl').innerHTML = Object.entries(LINKS).map(([n, u]) => `<a href="${u}"${u.endsWith('.apk') ? ' download id="apk"' : ''}><span>${n}</span></a>`).join('');
+$('dl').innerHTML = Object.entries(LINKS).map(([n, u]) => `<a href="${u}"${u.includes('.apk') ? ' download id="apk"' : ''}><span>${n}</span></a>`).join('');
 
 // ---------- the Android download: the button fills up as the file comes in, then tells you what to do next ----------
 { const b = $('apk'), url = b.getAttribute('href'), t = b.firstChild, note = $('dn'), first = note.innerHTML, MB = n => (n / 1e6).toFixed(0), agent = navigator.userAgent;

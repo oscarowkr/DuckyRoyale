@@ -24,9 +24,12 @@ button,a{display:inline-block;margin-top:.8rem;padding:.5em 1.2em;border:0;borde
 <script>
 // ===== Ducky Royale, browser version. OWKR =====
 (async () => {
-  const F = 'game-110.bin', SIZE = 41109000, $ = i => document.getElementById(i);
+  let F = 'game-111.bin', SIZE = 41110119; const $ = i => document.getElementById(i);
   const say = (t, h) => { $('b').style.display = h ? 'none' : ''; $('t').innerHTML = t + (h || ''); }, bar = p => $('f').style.transform = 'translateX(' + (Math.min(1, p) * 100 - 100) + '%)';
   if (!window.DecompressionStream || !document.createElement('canvas').getContext('webgl2')) return say('Your browser is too old for this one. Update it and come back', '<br><a href="../">Back</a>');
+  // the newest build, even if the browser kept an old copy of this page
+  await new Promise(ok => { const s = document.createElement('script'); s.onload = s.onerror = ok; setTimeout(ok, 5000); s.src = '../version.js?t=' + Date.now(); document.head.append(s); });
+  if (window.DRV && DRV.size && +DRV.code > +F.match(/\d+/)[0]) { F = 'game-' + DRV.code + '.bin'; SIZE = DRV.size; }
   let C = null;
   try {
     let r = null; try { C = await caches.open('ducky-royale'); r = await C.match(F); for (const k of await C.keys()) if (!k.url.endsWith(F)) C.delete(k); } catch (e) { }
