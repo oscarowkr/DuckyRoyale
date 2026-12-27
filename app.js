@@ -62,3 +62,12 @@ Y.addEventListener('click', () => { if (air || hold || mad) return; pk++; wv = 6
 const down = () => { if (air || hold) return; calm(); H = S.clientHeight; hold = true; ch = 0; snd('bcharge', .5); run(); }, up = () => { if (!hold) return; hold = false; v = 9 + ch * 27; ch = 0; top = 0; air = true; M.classList.add('n'); snd('bhappy', .6); buzz(40); run(); };
 J.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); try { J.setPointerCapture(e.pointerId); } catch (x) { } down(); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture', 'keyup', 'blur']) J.addEventListener(t, up); J.addEventListener('contextmenu', e => e.preventDefault()); J.addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) { e.preventDefault(); down(); } });
 }
+
+// ---------- plays per day. Hidden until the counter answers ----------
+fetch('https://yhefajduedvfqknubcid.supabase.co/rest/v1/rpc/get_plays', { method: 'POST', headers: { apikey: 'sb_publishable_Jqhqpc-4s9eGyHA2-tXwiQ_v7IvIp8y', 'Content-Type': 'application/json' }, body: '{}' }).then(r => r.ok ? r.json() : null).then(q => {
+  if (!q || !q.days || !q.total) return; const $ = i => document.getElementById(i), D = q.days, N = n => (+n).toLocaleString('en-GB'), L = D.length - 1, top = Math.max(1, ...D.map(d => d.n)), best = D.findIndex(d => d.n === top);
+  const day = (s, o) => new Date(s + 'T12:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', ...o }), word = n => N(n) + (n === 1 ? ' play' : ' plays');
+  const now = D[L].n, y = L && D[L - 1].n; $('pn').textContent = word(now || !L ? now : y); $('pt').textContent = now || !L ? 'so far today' : 'yesterday'; $('pa').textContent = `${word(q.total)} since the counter started`;
+  if (L) { $('pc').innerHTML = D.map((d, i) => `<button type="button" aria-label="${day(d.d, { weekday: 'long', day: 'numeric', month: 'long' })}, ${word(d.n)}"><span class="tip">${day(d.d, { weekday: 'short', day: 'numeric', month: 'short' })}<b>${word(d.n)}</b></span><span class="tr"><i style="--h:${(d.n / top * 100).toFixed(1)}%">${i === best || i === L ? `<em>${N(d.n)}</em>` : ''}</i></span><span class="dy">${i === L ? 'Today' : D.length > 8 && (L - i) % 3 ? '' : day(d.d, D.length > 7 ? { day: 'numeric', month: 'short' } : { weekday: 'short' })}</span></button>`).join(''); } else $('pc').remove();
+  $('plays').hidden = false; }).catch(() => { });
+

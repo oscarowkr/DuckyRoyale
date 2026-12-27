@@ -45,6 +45,7 @@ button,a{display:inline-block;margin-top:.8rem;padding:.5em 1.2em;border:0;borde
     bar(1); say('Waking up the ducks'); await new Promise(s => setTimeout(s, 60));
     const h = await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).text();
     const g = h.replace('<head>', '<head><link rel="icon" type="image/png" href="../a/fav.png"><link rel="apple-touch-icon" href="../a/icon.png"><link rel="manifest" href="manifest.webmanifest">');
+    if (window.DRPLAY && location.hostname === 'oscarowkr.github.io') DRPLAY('web');
     document.open(); document.write(g); document.close();
   } catch (e) { try { C && C.delete(F); } catch (_) { } say('That did not load. Check your connection', '<br><button onclick="location.reload()">Try again</button>'); }
 })();
